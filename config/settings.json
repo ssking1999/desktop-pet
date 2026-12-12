@@ -1,0 +1,29 @@
+{
+  "display": {
+    "size": 128,
+    "showShadow": true,
+    "startOnBoot": false
+  },
+  "behavior": {
+    "idleMinSeconds": 5,
+    "idleMaxSeconds": 20,
+    "crawlSpeedPxPerSec": 40,
+    "crawlMaxSeconds": 10,
+    "dragThresholdPx": 4,
+    "sleepAfterSeconds": 300,
+    "nightStart": "23:30",
+    "nightEnd": "07:00"
+  },
+  "physics": {
+    "gravityPxPerSec2": 2400,
+    "maxFallSpeedPxPerSec": 1800,
+    "landingSquash": true
+  },
+  "animation": {
+    "fps": 30
+  },
+  "sound": {
+    "enabled": false,
+    "volume": 0.5
+  }
+}

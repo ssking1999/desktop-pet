@@ -1,0 +1,61 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Windows;
+using System.Windows.Threading;
+using DesktopPet.Core;
+using DesktopPet.Services;
+
+namespace DesktopPet;
+
+public partial class App : Application
+{
+    private Mutex? _mutex;
+    private bool _ownsMutex;
+    private TrayService? _tray;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        DispatcherUnhandledException += OnUnhandledException;
+
+        // 只允許開一隻
+        _mutex = new Mutex(true, "DesktopPet.SingleInstance", out _ownsMutex);
+        if (!_ownsMutex)
+        {
+            Shutdown();
+            return;
+        }
+
+        string baseDir = AppContext.BaseDirectory;
+        string spritesDir = Path.Combine(baseDir, "assets", "sprites");
+        try
+        {
+            var settings = PetSettings.Load(Path.Combine(baseDir, "config", "settings.json"));
+            var animations = AnimationLibrary.Load(spritesDir);
+            var window = new MainWindow(settings, animations);
+            _tray = new TrayService(window, Path.Combine(spritesDir, "idle", "000.png"), Shutdown);
+            window.Show();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "桌寵啟動失敗", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _tray?.Dispose();
+        if (_ownsMutex) _mutex?.ReleaseMutex();
+        _mutex?.Dispose();
+        base.OnExit(e);
+    }
+
+    private void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        MessageBox.Show(e.Exception.ToString(), "桌寵發生錯誤", MessageBoxButton.OK, MessageBoxImage.Error);
+        e.Handled = true;
+        Shutdown();
+    }
+}

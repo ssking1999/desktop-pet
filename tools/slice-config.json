@@ -1,0 +1,28 @@
+{
+  "_說明": "座標都是原圖像素（1792x2400）。crop = 裁切範圍 [x, y, 寬, 高]；erase = 整塊擦掉的矩形列表；softErase = 只擦灰色像素的矩形列表（保留黑色輪廓與有顏色的部分）；flip = 是否左右翻轉成面向左。",
+  "source": "assets/raw/桌寵圖片.jpeg",
+  "outputDir": "assets/sprites",
+  "cutoutDir": "assets/raw/cutout",
+  "canvas": 256,
+  "anchor": [128, 240],
+  "scale": "auto",
+  "fitMargin": 8,
+  "options": {
+    "BgSatTol": 30,
+    "BgLumMin": 170,
+    "HoleLumMin": 235,
+    "HoleSatTol": 18,
+    "HoleMinArea": 400,
+    "FringeLum": 150,
+    "KeepLargestOnly": true,
+    "SoftSatTol": 40,
+    "SoftLumMin": 70
+  },
+  "states": [
+    { "name": "idle",  "crop": [100, 100, 720, 880],  "erase": [], "flip": false },
+    { "name": "crawl", "crop": [840, 230, 952, 685],  "erase": [], "flip": false },
+    { "name": "drag",  "crop": [0, 1040, 950, 1210],  "erase": [[650, 1040, 305, 380], [560, 1040, 90, 340]],
+      "softErase": [[530, 1290, 50, 90], [575, 1355, 95, 65], [660, 1400, 110, 65]], "flip": false },
+    { "name": "sleep", "crop": [900, 1640, 892, 630], "erase": [], "flip": false }
+  ]
+}

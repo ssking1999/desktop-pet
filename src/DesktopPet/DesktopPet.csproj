@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <!-- 同時開 WPF 和 WinForms 時，隱含 using 會造成型別衝突（Application、Point 等），所以關掉 -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>DesktopPet</AssemblyName>
+    <RootNamespace>DesktopPet</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 素材與設定檔從專案根目錄複製到輸出資料夾 -->
+    <Content Include="..\..\assets\sprites\**\*.png" LinkBase="assets\sprites" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\config\settings.json" Link="config\settings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

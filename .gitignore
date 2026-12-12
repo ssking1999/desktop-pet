@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+tools/preview.png
+tools/crops.png
+dist/
+
+# 根目錄的原始草稿（設計圖已複製到 assets/raw/）
+/桌寵圖片.jpeg
+/桌寵構想.net

@@ -1,0 +1,33 @@
+<Window x:Class="DesktopPet.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="桌寵"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        WindowStartupLocation="Manual">
+    <Window.ContextMenu>
+        <ContextMenu Opened="ContextMenu_Opened">
+            <MenuItem Header="睡覺" Click="SleepMenu_Click" />
+            <Separator />
+            <MenuItem Header="離開" Click="ExitMenu_Click" />
+        </ContextMenu>
+    </Window.ContextMenu>
+
+    <Canvas>
+        <!-- 地上的陰影，由程式控制顯示 -->
+        <Ellipse x:Name="Shadow" Fill="#33000000" IsHitTestVisible="False" />
+        <Image x:Name="Sprite" RenderOptions.BitmapScalingMode="HighQuality">
+            <Image.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="SpriteScale" />
+                    <RotateTransform x:Name="SpriteRotate" />
+                    <TranslateTransform x:Name="SpriteTranslate" />
+                </TransformGroup>
+            </Image.RenderTransform>
+        </Image>
+    </Canvas>
+</Window>
