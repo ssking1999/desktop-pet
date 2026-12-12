@@ -30,6 +30,7 @@ public sealed class CrawlBehavior : BehaviorBase
     {
         if (CheckGround(pet) is { } fall) return fall;
         if (pet.ShouldSleep(DateTime.Now)) return PetState.Sleep;
+        if (pet.IsHungry) return PetState.Hungry;
 
         double step = pet.Px(pet.Settings.Behavior.CrawlSpeedPxPerSec) * dt;
         pet.X += _direction * step;

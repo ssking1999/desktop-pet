@@ -21,6 +21,7 @@ public sealed class IdleBehavior : BehaviorBase
     {
         if (CheckGround(pet) is { } fall) return fall;
         if (pet.ShouldSleep(DateTime.Now)) return PetState.Sleep;
+        if (pet.IsHungry) return PetState.Hungry;
         return timeInState >= _duration ? PetState.Crawl : null;
     }
 }

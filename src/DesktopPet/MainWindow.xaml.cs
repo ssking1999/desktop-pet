@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using DesktopPet.Behaviors;
 using DesktopPet.Core;
 using DesktopPet.Services;
 
@@ -109,12 +110,16 @@ public partial class MainWindow : Window
         {
             _machine.Change(PetState.WakeUp);
         }
-        else if (_machine.Current is (PetState.Idle or PetState.Crawl or PetState.Click or PetState.WakeUp) && _pet.OnGround)
+        else if (_machine.Current is (PetState.Idle or PetState.Crawl or PetState.Click or PetState.WakeUp or PetState.Hungry) && _pet.OnGround)
         {
             _pet.ForcedSleep = true;
             _machine.Change(PetState.Sleep);
         }
     }
+
+    public bool IsHungry => _pet.IsHungry;
+
+    public void Feed() => _machine.Feed();
 
     public void SetPetVisible(bool visible)
     {
@@ -165,7 +170,7 @@ public partial class MainWindow : Window
         double t = _machine.TimeInState;
 
         // 程式動畫：素材只有單格時也能看出動作
-        double sx = 1, sy = 1, angle = 0, offsetY = 0;
+        double sx = 1, sy = 1, angle = 0, offsetX = 0, offsetY = 0;
         switch (state)
         {
             case PetState.Idle:
@@ -185,6 +190,11 @@ public partial class MainWindow : Window
                 double k = Math.Min(1, t / 0.4);
                 sy = 0.85 + 0.15 * k + 0.05 * Math.Sin(k * Math.PI);
                 break;
+            case PetState.Hungry:
+                // 餓到發抖、身體縮起來
+                offsetX = Math.Sin(_time * 2 * Math.PI * 9) * Size * 0.006;
+                sy = 0.96 + 0.012 * Math.Sin(_time * 2 * Math.PI / 1.6);
+                break;
         }
         if (_pet.SquashRemaining > 0)
         {
@@ -203,13 +213,35 @@ public partial class MainWindow : Window
         SpriteRotate.CenterX = Size / 2 - _pet.GrabOffset.X / _windowScale;
         SpriteRotate.CenterY = SpriteAnchorLocalY - _pet.GrabOffset.Y / _windowScale;
         SpriteRotate.Angle = angle;
+        SpriteTranslate.X = offsetX;
         SpriteTranslate.Y = offsetY;
 
         bool showShadow = _settings.Display.ShowShadow && state is not (PetState.Drag or PetState.Fall) && _pet.OnGround;
         Shadow.Visibility = showShadow ? Visibility.Visible : Visibility.Hidden;
 
         RenderEffect(state, t);
+        RenderSpeech(state, t);
         MoveWindow();
+    }
+
+    /// <summary>對話泡泡放在頭頂上方，置中。</summary>
+    private void RenderSpeech(PetState state, double t)
+    {
+        string text = state == PetState.Hungry && HungryBehavior.IsSpeaking(t) ? _settings.Behavior.HungerText : "";
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            Speech.Visibility = Visibility.Hidden;
+            return;
+        }
+
+        SpeechText.Text = text;
+        SpeechText.FontSize = Math.Max(10, Size * 0.11);
+        SpeechText.MaxWidth = Size * 1.35;
+        Speech.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        var size = Speech.DesiredSize;
+        Canvas.SetLeft(Speech, Math.Clamp(AnchorX - size.Width / 2, 0, Math.Max(0, Width - size.Width)));
+        Canvas.SetTop(Speech, Math.Max(0, AnchorY - Size * 0.93 - size.Height));
+        Speech.Visibility = Visibility.Visible;
     }
 
     /// <summary>
@@ -385,9 +417,14 @@ public partial class MainWindow : Window
     private void ContextMenu_Opened(object sender, RoutedEventArgs e)
     {
         var menu = (ContextMenu)sender;
-        if (menu.Items[0] is MenuItem sleepItem)
-            sleepItem.Header = IsSleeping ? "叫醒" : "睡覺";
+        foreach (var item in menu.Items)
+        {
+            if (item is MenuItem { Tag: "sleep" } sleepItem)
+                sleepItem.Header = IsSleeping ? "叫醒" : "睡覺";
+        }
     }
+
+    private void FeedMenu_Click(object sender, RoutedEventArgs e) => Feed();
 
     private void SleepMenu_Click(object sender, RoutedEventArgs e) => ToggleSleep();
 

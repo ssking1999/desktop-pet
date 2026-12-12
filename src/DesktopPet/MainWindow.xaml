@@ -11,7 +11,8 @@
         WindowStartupLocation="Manual">
     <Window.ContextMenu>
         <ContextMenu Opened="ContextMenu_Opened">
-            <MenuItem Header="睡覺" Click="SleepMenu_Click" />
+            <MenuItem Header="餵食" Click="FeedMenu_Click" />
+            <MenuItem Header="睡覺" Tag="sleep" Click="SleepMenu_Click" />
             <Separator />
             <MenuItem Header="離開" Click="ExitMenu_Click" />
         </ContextMenu>
@@ -36,5 +37,21 @@
                 <ScaleTransform x:Name="FxScale" />
             </Image.RenderTransform>
         </Image>
+        <!-- 對話泡泡（肚子餓時喊話；之後的提醒功能也能共用） -->
+        <Grid x:Name="Speech" IsHitTestVisible="False" Visibility="Hidden">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border Background="White" BorderBrush="#222222" BorderThickness="2" CornerRadius="10" Padding="8,3,8,4">
+                <TextBlock x:Name="SpeechText" TextWrapping="Wrap" TextAlignment="Center"
+                           FontFamily="Microsoft JhengHei UI, Microsoft JhengHei" FontWeight="Bold" Foreground="#222222" />
+            </Border>
+            <!-- 尾巴：白色三角形蓋住邊框，再描兩條斜邊 -->
+            <Canvas Grid.Row="1" Width="12" Height="9" Margin="0,-2,0,0" HorizontalAlignment="Center">
+                <Polygon Points="0,0 12,0 4,9" Fill="White" />
+                <Polyline Points="0,0 4,9 12,0" Stroke="#222222" StrokeThickness="2" />
+            </Canvas>
+        </Grid>
     </Canvas>
 </Window>

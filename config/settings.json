@@ -11,7 +11,9 @@
     "dragThresholdPx": 4,
     "sleepAfterSeconds": 300,
     "nightStart": "23:30",
-    "nightEnd": "07:00"
+    "nightEnd": "07:00",
+    "hungerIntervalMinutes": 60,
+    "hungerText": "我想吃相演"
   },
   "physics": {
     "gravityPxPerSec2": 2400,

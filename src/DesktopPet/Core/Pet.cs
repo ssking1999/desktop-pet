@@ -12,6 +12,7 @@ public enum PetState
     Sleep,
     Click,
     WakeUp,
+    Hungry,
 }
 
 /// <summary>某個螢幕的工作區（實體像素）與縮放比例（1.0 = 100%）。</summary>
@@ -64,6 +65,18 @@ public sealed class Pet
 
     /// <summary>被叫醒或互動後，這段時間內不會因為「深夜」而自動睡著。</summary>
     public DateTime NightSleepSuppressedUntil { get; set; }
+
+    /// <summary>肚子餓了，要餵食才會好。</summary>
+    public bool IsHungry { get; set; }
+
+    /// <summary>上次吃飽後醒著的累計秒數（睡覺不算），超過設定的間隔就會餓。</summary>
+    public double AwakeSecondsSinceFed { get; set; }
+
+    public void Feed()
+    {
+        IsHungry = false;
+        AwakeSecondsSinceFed = 0;
+    }
 
     /// <summary>腳底所在的螢幕。</summary>
     public MonitorInfo Monitor => _monitorAt(X, Y - 1);

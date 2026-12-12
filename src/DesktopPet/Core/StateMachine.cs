@@ -19,6 +19,7 @@ public sealed class StateMachine
         [PetState.Sleep] = new SleepBehavior(),
         [PetState.Click] = new ClickBehavior(),
         [PetState.WakeUp] = new WakeUpBehavior(),
+        [PetState.Hungry] = new HungryBehavior(),
     };
     private bool _started;
 
@@ -45,8 +46,34 @@ public sealed class StateMachine
     public void Update(double dt)
     {
         TimeInState += dt;
+
+        // 醒著的時間累積到設定的間隔就會餓（睡覺不算）
+        if (Current != PetState.Sleep && !_pet.IsHungry)
+        {
+            _pet.AwakeSecondsSinceFed += dt;
+            if (_pet.AwakeSecondsSinceFed >= _pet.Settings.Behavior.HungerIntervalMinutes * 60)
+                _pet.IsHungry = true;
+        }
+
         if (_behaviors[Current].Update(_pet, dt, TimeInState) is { } next && next != Current)
             Change(next);
+    }
+
+    /// <summary>餵食：吃飽了開心跳一下；睡著時會先醒來；在空中或被抓著時只算吃飽，不打斷動作。</summary>
+    public void Feed()
+    {
+        _pet.Feed();
+        switch (Current)
+        {
+            case PetState.Sleep:
+                Change(PetState.WakeUp);
+                break;
+            case PetState.Idle:
+            case PetState.Crawl:
+            case PetState.Hungry:
+                if (_pet.OnGround) Change(PetState.Click);
+                break;
+        }
     }
 
     /// <summary>放開拖曳：在空中就掉下來（保留甩動速度），已經在地上就回到待機。</summary>

@@ -66,6 +66,8 @@ public sealed class PetSettings
         Behavior.IdleMaxSeconds = Math.Max(Behavior.IdleMinSeconds, Behavior.IdleMaxSeconds);
         Behavior.CrawlSpeedPxPerSec = Math.Clamp(Behavior.CrawlSpeedPxPerSec, 0, 1000);
         Behavior.SleepAfterSeconds = Math.Max(10, Behavior.SleepAfterSeconds);
+        Behavior.HungerIntervalMinutes = Math.Max(0.1, Behavior.HungerIntervalMinutes);
+        Behavior.HungerText ??= "";
         Physics.GravityPxPerSec2 = Math.Clamp(Physics.GravityPxPerSec2, 100, 20000);
         Physics.MaxFallSpeedPxPerSec = Math.Clamp(Physics.MaxFallSpeedPxPerSec, 100, 10000);
         Animation.Fps = Math.Clamp(Animation.Fps, 10, 60);
@@ -88,6 +90,8 @@ public sealed class BehaviorSettings
     public double SleepAfterSeconds { get; set; } = 300;
     public string NightStart { get; set; } = "23:30";
     public string NightEnd { get; set; } = "07:00";
+    public double HungerIntervalMinutes { get; set; } = 60;
+    public string HungerText { get; set; } = "我想吃相演";
 
     /// <summary>現在是否在深夜時段（可跨午夜，例如 23:30～07:00）。起訖相同表示停用。</summary>
     public bool IsNight(DateTime now)
