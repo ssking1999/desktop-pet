@@ -1,5 +1,5 @@
 {
-  "_說明": "座標都是原圖像素（1792x2400）。crop = 裁切範圍 [x, y, 寬, 高]；erase = 整塊擦掉的矩形列表；softErase = 只擦灰色像素的矩形列表（保留黑色輪廓與有顏色的部分）；flip = 是否左右翻轉成面向左。",
+  "_說明": "座標都是原圖像素（1792x2400）。crop = 裁切範圍 [x, y, 寬, 高]；erase = 整塊擦掉的矩形列表；softErase = 只擦灰色像素的矩形列表（保留黑色輪廓與有顏色的部分）；flip = 是否左右翻轉成面向左。source = 這個狀態用另一張圖（座標改以那張圖為準）；matchHeight = 縮放到和指定狀態一樣高（畫的大小不同時用）；options = 覆蓋全域 options。",
   "source": "assets/raw/桌寵圖片.jpeg",
   "outputDir": "assets/sprites",
   "cutoutDir": "assets/raw/cutout",
@@ -23,7 +23,9 @@
     { "name": "crawl", "crop": [840, 230, 952, 685],  "erase": [], "flip": false },
     { "name": "drag",  "crop": [0, 1040, 950, 1210],  "erase": [[650, 1040, 305, 380], [560, 1040, 90, 340]],
       "softErase": [[530, 1290, 50, 90], [575, 1355, 95, 65], [660, 1400, 110, 65]], "flip": false },
-    { "name": "sleep", "crop": [900, 1640, 892, 630], "erase": [], "flip": false }
+    { "name": "sleep", "crop": [900, 1640, 892, 630], "erase": [], "flip": false },
+    { "name": "hungry", "source": "assets/raw/肚子餓圖片.jpeg", "crop": [0, 0, 2048, 2048], "matchHeight": "idle",
+      "options": { "HoleMinArea": 8000 }, "flip": false }
   ],
   "_fx說明": "特效圖：輸出到 assets/sprites/fx/<name>.png，只裁到不透明範圍。options 可以覆蓋上面的全域 options。",
   "fx": [

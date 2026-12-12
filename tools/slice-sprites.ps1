@@ -65,26 +65,50 @@ if ($DebugCrops) {
 $cutoutDir = Resolve-ProjectPath $cfg.cutoutDir
 New-Item -ItemType Directory -Force $cutoutDir | Out-Null
 $items = @()
+$extraSources = @{}
 foreach ($s in $cfg.states) {
-    $erase = [System.Drawing.Rectangle[]]@($s.erase | ForEach-Object { New-Rect $_ })
+    # 狀態可以用自己的圖（source），預設用共用的原圖
+    $img = $src
+    if ($s.source) {
+        $p = Resolve-ProjectPath $s.source
+        if (-not $extraSources.ContainsKey($p)) { $extraSources[$p] = New-Object System.Drawing.Bitmap $p }
+        $img = $extraSources[$p]
+    }
+    # 狀態可以覆蓋全域 options
+    $so = $opt
+    if ($s.options) {
+        $so = New-Object SliceOptions
+        foreach ($prop in $cfg.options.PSObject.Properties) { $so.($prop.Name) = $prop.Value }
+        foreach ($prop in $s.options.PSObject.Properties) { $so.($prop.Name) = $prop.Value }
+    }
+    $erase = [System.Drawing.Rectangle[]]@($s.erase | Where-Object { $_ } | ForEach-Object { New-Rect $_ })
     $soft = [System.Drawing.Rectangle[]]@($s.softErase | Where-Object { $_ } | ForEach-Object { New-Rect $_ })
-    $cut = [SpriteSlicer]::Cutout($src, (New-Rect $s.crop), $erase, $soft, $opt)
+    $cut = [SpriteSlicer]::Cutout($img, (New-Rect $s.crop), $erase, $soft, $so)
     $bounds = [SpriteSlicer]::OpaqueBounds($cut)
     $cut.Save((Join-Path $cutoutDir "$($s.name).png"), [System.Drawing.Imaging.ImageFormat]::Png)
-    $items += [pscustomobject]@{ Name = $s.name; Cut = $cut; Bounds = $bounds; Flip = [bool]$s.flip }
+    $items += [pscustomobject]@{ Name = $s.name; Cut = $cut; Bounds = $bounds; Flip = [bool]$s.flip; MatchHeight = $s.matchHeight; Scale = 0.0 }
     Write-Host ("  {0,-6} 去背完成，角色範圍 {1}x{2}" -f $s.name, $bounds.Width, $bounds.Height)
 }
 
 # 2. 統一縮放比例（所有狀態同一比例，角色大小才會一致）
+#    來自其他圖檔的狀態（畫的大小不同）用 matchHeight 指定：縮放到和某個狀態一樣高，不參與 auto 計算
 $canvas = [int]$cfg.canvas
 $ax = [int]$cfg.anchor[0]; $ay = [int]$cfg.anchor[1]
+$shared = @($items | Where-Object { -not $_.MatchHeight })
 if ($cfg.scale -eq 'auto') {
     $m = [int]$cfg.fitMargin
-    $scale = ($items | ForEach-Object {
+    $scale = ($shared | ForEach-Object {
         [Math]::Min(($canvas - 2 * $m) / $_.Bounds.Width, ($ay - $m) / $_.Bounds.Height)
     } | Measure-Object -Minimum).Minimum
 } else { $scale = [double]$cfg.scale }
 Write-Host ("縮放比例：{0:N4}" -f $scale)
+foreach ($it in $items) {
+    if (-not $it.MatchHeight) { $it.Scale = $scale; continue }
+    $ref = $items | Where-Object { $_.Name -eq $it.MatchHeight } | Select-Object -First 1
+    if (-not $ref) { throw "$($it.Name) 的 matchHeight 指向不存在的狀態：$($it.MatchHeight)" }
+    $it.Scale = $ref.Bounds.Height * $scale / $it.Bounds.Height
+    Write-Host ("  {0} 對齊 {1} 的高度，縮放比例 {2:N4}" -f $it.Name, $it.MatchHeight, $it.Scale)
+}
 
 # 3. 縮放、對齊基準點、輸出
 $outDir = Resolve-ProjectPath $cfg.outputDir
@@ -93,7 +117,7 @@ $names = New-Object 'System.Collections.Generic.List[string]'
 foreach ($it in $items) {
     $dir = Join-Path $outDir $it.Name
     New-Item -ItemType Directory -Force $dir | Out-Null
-    $sp = [SpriteSlicer]::Place($it.Cut, $it.Bounds, $scale, $canvas, $ax, $ay, $it.Flip)
+    $sp = [SpriteSlicer]::Place($it.Cut, $it.Bounds, $it.Scale, $canvas, $ax, $ay, $it.Flip)
     $sp.Save((Join-Path $dir '000.png'), [System.Drawing.Imaging.ImageFormat]::Png)
     $sprites.Add($sp); $names.Add($it.Name)
     Write-Host "  輸出 $($it.Name)/000.png"
@@ -124,6 +148,7 @@ if ($Preview) {
 }
 
 foreach ($it in $items) { $it.Cut.Dispose() }
+foreach ($b in $extraSources.Values) { $b.Dispose() }
 foreach ($sp in $sprites) { $sp.Dispose() }
 $src.Dispose()
 Write-Host '完成'
