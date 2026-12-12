@@ -10,6 +10,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>DesktopPet</AssemblyName>
     <RootNamespace>DesktopPet</RootNamespace>
+    <!-- Per-Monitor V2 DPI 設定在 manifest 裡（WPF 需要這樣設）。
+         WFAC010 是 WinForms 建議改用 Application.SetHighDpiMode，只適用 WinForms 程式，這裡忽略 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

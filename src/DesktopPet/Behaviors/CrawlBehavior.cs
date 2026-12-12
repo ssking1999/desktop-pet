@@ -22,7 +22,7 @@ public sealed class CrawlBehavior : BehaviorBase
         else if (wa.Right - pet.X < pet.HalfWidth * 2) _direction = -1;
 
         pet.FacingRight = _direction > 0;
-        _distance = 80 + pet.Random.NextDouble() * 320;
+        _distance = pet.Px(80 + pet.Random.NextDouble() * 320);
         _travelled = 0;
     }
 
@@ -31,7 +31,7 @@ public sealed class CrawlBehavior : BehaviorBase
         if (CheckGround(pet) is { } fall) return fall;
         if (pet.ShouldSleep(DateTime.Now)) return PetState.Sleep;
 
-        double step = pet.Settings.Behavior.CrawlSpeedPxPerSec * dt;
+        double step = pet.Px(pet.Settings.Behavior.CrawlSpeedPxPerSec) * dt;
         pet.X += _direction * step;
         _travelled += step;
 

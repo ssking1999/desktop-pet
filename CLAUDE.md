@@ -39,6 +39,8 @@ config/settings.json 使用者設定（預設值）
 - 新增狀態時，同時更新 `docs/狀態機.md`、`assets/sprites/<狀態>/` 和 `Behaviors/`
 - 數值（速度、時間、尺寸）一律放 `config/settings.json`，不要寫死在程式裡
 - 所有座標以「角色腳底中心」為基準點，詳見 `docs/美術規格.md`
+- 座標單位：`Pet.X/Y`、速度、工作區都是**實體像素**（Per-Monitor V2）；設定檔的數值是 DIP，Behavior 裡要用 `pet.Px(值)` 換算；視窗內部（Canvas）是 DIP，用 `_windowScale` 換算
+- 視窗是角色大小的 1.6×1.5 倍（留空間給特效），用 `SetWindowPos` 定位；透明處靠 `WS_EX_TRANSPARENT` 點穿，每幀依 sprite alpha 切換
 - 動畫用 `DispatcherTimer` 或 `CompositionTarget.Rendering` 驅動，目標 30 FPS；閒置時降低更新頻率以省 CPU
 - 文件與註解用繁體中文
 - 開發環境：.NET 8 SDK 8.0.428（含 WindowsDesktop 執行環境，可建 WPF）；沒有 Python

@@ -233,6 +233,29 @@ public static class SpriteSlicer
         return result;
     }
 
+    // ---------- 特效圖：裁到不透明範圍並縮放（不放進 256 畫布） ----------
+    public static Bitmap Trim(Bitmap cut, Rectangle bounds, double scale)
+    {
+        int w = Math.Max(1, (int)Math.Ceiling(bounds.Width * scale));
+        int h = Math.Max(1, (int)Math.Ceiling(bounds.Height * scale));
+        var tmp = new Bitmap(w, h, PixelFormat.Format32bppPArgb);
+        using (var g = Graphics.FromImage(tmp))
+        using (var ia = new ImageAttributes())
+        {
+            g.Clear(Color.Transparent);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.CompositingQuality = CompositingQuality.HighQuality;
+            ia.SetWrapMode(WrapMode.TileFlipXY);
+            var pts = new[] { new PointF(0, 0), new PointF(w, 0), new PointF(0, h) };
+            g.DrawImage(cut, pts, new RectangleF(bounds.X, bounds.Y, bounds.Width, bounds.Height), GraphicsUnit.Pixel, ia);
+        }
+        var result = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(result)) { g.Clear(Color.Transparent); g.DrawImage(tmp, 0, 0, w, h); }
+        tmp.Dispose();
+        return result;
+    }
+
     // ---------- 預覽圖：棋盤格背景 + 基準點十字 ----------
     public static Bitmap Preview(List<Bitmap> sprites, List<string> names, int anchorX, int anchorY)
     {

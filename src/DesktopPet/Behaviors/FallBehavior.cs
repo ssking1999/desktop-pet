@@ -10,15 +10,14 @@ public sealed class FallBehavior : BehaviorBase
 
     public override PetState? Update(Pet pet, double dt, double timeInState)
     {
-        var physics = pet.Settings.Physics;
-        pet.Vy = Math.Min(pet.Vy + physics.GravityPxPerSec2 * dt, physics.MaxFallSpeedPxPerSec);
+        pet.Vy = Math.Min(pet.Vy + Gravity(pet) * dt, pet.Px(pet.Settings.Physics.MaxFallSpeedPxPerSec));
         pet.X += pet.Vx * dt;
         pet.Y += pet.Vy * dt;
         pet.Vx *= Math.Max(0, 1 - 1.5 * dt); // 空氣阻力
 
         int hit = pet.ClampX();
         if (hit != 0) pet.Vx = -pet.Vx * 0.5;
-        if (Math.Abs(pet.Vx) > 50) pet.FacingRight = pet.Vx > 0;
+        if (Math.Abs(pet.Vx) > pet.Px(50)) pet.FacingRight = pet.Vx > 0;
 
         double ground = pet.Ground;
         if (pet.Vy >= 0 && pet.Y >= ground)

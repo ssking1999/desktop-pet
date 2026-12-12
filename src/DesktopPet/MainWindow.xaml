@@ -17,8 +17,9 @@
         </ContextMenu>
     </Window.ContextMenu>
 
+    <!-- 視窗比角色大，上方和兩側留空間給特效；透明處由程式切換成可點穿 -->
     <Canvas>
-        <!-- 地上的陰影，由程式控制顯示 -->
+        <!-- 地上的陰影 -->
         <Ellipse x:Name="Shadow" Fill="#33000000" IsHitTestVisible="False" />
         <Image x:Name="Sprite" RenderOptions.BitmapScalingMode="HighQuality">
             <Image.RenderTransform>
@@ -27,6 +28,12 @@
                     <RotateTransform x:Name="SpriteRotate" />
                     <TranslateTransform x:Name="SpriteTranslate" />
                 </TransformGroup>
+            </Image.RenderTransform>
+        </Image>
+        <!-- 特效：Zzz、哼~、!! -->
+        <Image x:Name="FxImage" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality">
+            <Image.RenderTransform>
+                <ScaleTransform x:Name="FxScale" />
             </Image.RenderTransform>
         </Image>
     </Canvas>

@@ -39,5 +39,6 @@ public abstract class BehaviorBase : IBehavior
         return null;
     }
 
-    protected static double Gravity(Pet pet) => pet.Settings.Physics.GravityPxPerSec2;
+    /// <summary>重力（實體像素／秒²）。</summary>
+    protected static double Gravity(Pet pet) => pet.Px(pet.Settings.Physics.GravityPxPerSec2);
 }

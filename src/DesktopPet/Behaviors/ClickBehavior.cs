@@ -1,11 +1,13 @@
+using System;
 using DesktopPet.Core;
 
 namespace DesktopPet.Behaviors;
 
-/// <summary>被戳一下：原地跳一下，落地後播完反應動畫回到待機。</summary>
+/// <summary>被戳一下：嚇一跳原地跳起來（頭上冒「!!」），落地後回到待機。</summary>
 public sealed class ClickBehavior : BehaviorBase
 {
-    private const double HopSpeed = 320;
+    private const double HopSpeed = 320;     // DIP/秒
+    private const double MinSeconds = 0.7;   // 讓「!!」特效停留夠久看得到
     private bool _landed;
 
     public override string Animation => "click";
@@ -14,7 +16,7 @@ public sealed class ClickBehavior : BehaviorBase
     {
         pet.SuppressNightSleep();
         pet.Vx = 0;
-        pet.Vy = -HopSpeed;
+        pet.Vy = -pet.Px(HopSpeed);
         _landed = false;
     }
 
@@ -33,6 +35,7 @@ public sealed class ClickBehavior : BehaviorBase
                 pet.TriggerSquash();
             }
         }
-        return _landed && pet.Animator.Finished ? PetState.Idle : null;
+        bool done = _landed && pet.Animator.Finished && timeInState >= Math.Max(MinSeconds, pet.Animator.Current.Duration);
+        return done ? PetState.Idle : null;
     }
 }

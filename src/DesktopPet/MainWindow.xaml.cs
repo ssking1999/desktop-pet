@@ -13,21 +13,35 @@ namespace DesktopPet;
 
 /// <summary>
 /// 桌寵視窗：負責主迴圈、滑鼠輸入與繪製。行為邏輯在 Core/StateMachine 和 Behaviors/。
-/// 座標一律是 WPF 的 DIP，寵物位置以「腳底中心」為基準。
+///
+/// 座標：
+/// - 寵物位置（_pet.X/Y）是腳底中心的實體像素
+/// - 視窗內部（Canvas）用 DIP，換算比例是視窗目前所在螢幕的 DPI（_windowScale）
+/// - 視窗位置用 SetWindowPos 直接設實體像素，避開 WPF 在多螢幕不同 DPI 時的座標換算問題
 /// </summary>
 public partial class MainWindow : Window
 {
     // sprite 是 256x256，腳底基準點在 (128, 240)，見 docs/美術規格.md
     private const double SpriteCanvas = 256, SpriteAnchorY = 240;
 
-    private readonly PetSettings _settings;
+    // 視窗相對角色大小的比例，多出來的空間給特效用
+    private const double WindowWidthRatio = 1.6, WindowHeightRatio = 1.5;
+
+    // 角色圖 alpha 超過這個值才算「點在角色身上」，半透明的邊緣可以點穿
+    private const byte HitAlphaThreshold = 40;
+
+    private readonly AnimationLibrary _animations;
     private readonly Pet _pet;
     private readonly StateMachine _machine;
     private readonly DispatcherTimer _timer;
     private readonly Stopwatch _clock = new();
+    private PetSettings _settings;
     private double _lastTick;
-    private double _time;      // 給程式動畫（呼吸、晃動）用的時間
-    private double _dpiScale = 1;
+    private double _time;          // 給程式動畫（呼吸、晃動）用的時間
+    private double _windowScale = 1;
+    private IntPtr _hwnd;
+    private int _windowLeftPx, _windowTopPx;
+    private bool _clickThrough;
     private bool _pressed;
     private Point _pressCursor;
 
@@ -35,34 +49,23 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _settings = settings;
+        _animations = animations;
 
-        Width = Height = Size;
-        Sprite.Width = Sprite.Height = Size;
-        Shadow.Width = Size * 0.5;
-        Shadow.Height = Size * 0.07;
-        Canvas.SetLeft(Shadow, (Size - Shadow.Width) / 2);
-        Canvas.SetTop(Shadow, AnchorY - Shadow.Height / 2);
-
-        _pet = new Pet(
-            settings,
-            new Animator(animations),
-            (x, y) => ScreenService.WorkAreaAt(x, y, _dpiScale),
-            () => ScreenService.CursorDip(_dpiScale),
-            UserIdle.Seconds);
+        _pet = new Pet(settings, new Animator(animations), ScreenService.MonitorAt, ScreenService.CursorPx, UserIdle.Seconds);
         _machine = new StateMachine(_pet);
+        ApplyLayout();
 
-        // 從主螢幕右上方掉下來
-        var wa = SystemParameters.WorkArea;
-        _pet.X = wa.Right - Size * 1.5;
-        _pet.Y = wa.Top + AnchorY;
+        // 從主螢幕右上方掉下來（主螢幕一定包含 (0,0)）
+        var primary = ScreenService.MonitorAt(0, 0);
+        _pet.X = primary.WorkArea.Right - Size * 1.5 * primary.Scale;
+        _pet.Y = primary.WorkArea.Top + Size * primary.Scale;
         _machine.Start(PetState.Fall);
-        Render();
 
-        int fps = Math.Clamp(settings.Animation.Fps, 10, 60);
-        _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(1000.0 / fps) };
+        _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = FrameInterval };
         _timer.Tick += (_, _) => Tick();
 
         SourceInitialized += OnSourceInitialized;
+        DpiChanged += (_, e) => _windowScale = e.NewDpi.DpiScaleX;
         Loaded += (_, _) =>
         {
             _clock.Start();
@@ -71,12 +74,34 @@ public partial class MainWindow : Window
         };
     }
 
+    // ---------- 版面（DIP） ----------
+
     private double Size => _settings.Display.Size;
-    private double AnchorY => Size * SpriteAnchorY / SpriteCanvas;
+    private TimeSpan FrameInterval => TimeSpan.FromMilliseconds(1000.0 / _settings.Animation.Fps);
+    private double SpriteLeft => Size * (WindowWidthRatio - 1) / 2;
+    private double SpriteTop => Size * (WindowHeightRatio - 1);
+    private double SpriteAnchorLocalY => Size * SpriteAnchorY / SpriteCanvas; // sprite 內的腳底 Y
+    private double AnchorX => SpriteLeft + Size / 2;                          // 視窗內的腳底
+    private double AnchorY => SpriteTop + SpriteAnchorLocalY;
+
+    private void ApplyLayout()
+    {
+        Width = Size * WindowWidthRatio;
+        Height = Size * WindowHeightRatio;
+
+        Sprite.Width = Sprite.Height = Size;
+        Canvas.SetLeft(Sprite, SpriteLeft);
+        Canvas.SetTop(Sprite, SpriteTop);
+
+        Shadow.Width = Size * 0.5;
+        Shadow.Height = Size * 0.07;
+        Canvas.SetLeft(Shadow, AnchorX - Shadow.Width / 2);
+        Canvas.SetTop(Shadow, AnchorY - Shadow.Height / 2);
+    }
+
+    // ---------- 給系統匣、右鍵選單、設定檔監看用 ----------
 
     public bool IsSleeping => _machine.Current == PetState.Sleep;
-
-    // ---------- 給系統匣與右鍵選單用 ----------
 
     public void ToggleSleep()
     {
@@ -106,6 +131,17 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>設定檔存檔後即時套用。</summary>
+    public void ApplySettings(PetSettings settings)
+    {
+        _settings = settings;
+        _pet.Settings = settings;
+        _timer.Interval = FrameInterval;
+        ApplyLayout();
+        if (_pet.OnGround) _pet.ClampX();
+        Render();
+    }
+
     // ---------- 主迴圈 ----------
 
     private void Tick()
@@ -119,12 +155,14 @@ public partial class MainWindow : Window
         _pet.Animator.Update(dt);
         _pet.SquashRemaining = Math.Max(0, _pet.SquashRemaining - dt);
         Render();
+        UpdateClickThrough();
     }
 
     private void Render()
     {
-        Sprite.Source = _pet.Animator.Frame;
+        Sprite.Source = _pet.Animator.Frame.Image;
         var state = _machine.Current;
+        double t = _machine.TimeInState;
 
         // 程式動畫：素材只有單格時也能看出動作
         double sx = 1, sy = 1, angle = 0, offsetY = 0;
@@ -142,6 +180,11 @@ public partial class MainWindow : Window
             case PetState.Drag:
                 angle = 5 * Math.Sin(_time * 2 * Math.PI * 2.5);
                 break;
+            case PetState.WakeUp:
+                // 從趴著慢慢撐起來，最後稍微伸展超過一點再回來
+                double k = Math.Min(1, t / 0.4);
+                sy = 0.85 + 0.15 * k + 0.05 * Math.Sin(k * Math.PI);
+                break;
         }
         if (_pet.SquashRemaining > 0)
         {
@@ -150,36 +193,139 @@ public partial class MainWindow : Window
             sx *= 1 + 0.10 * k;
         }
 
-        // sprite 畫的是面向左，面向右就水平翻轉
+        // 以下是 sprite 自己的座標（DIP）。sprite 畫的是面向左，面向右就水平翻轉
         SpriteScale.CenterX = Size / 2;
-        SpriteScale.CenterY = AnchorY;
+        SpriteScale.CenterY = SpriteAnchorLocalY;
         SpriteScale.ScaleX = (_pet.FacingRight ? -1 : 1) * sx;
         SpriteScale.ScaleY = sy;
 
         // 拖曳時以抓住的位置為軸心晃動
-        SpriteRotate.CenterX = Size / 2 - _pet.GrabOffset.X;
-        SpriteRotate.CenterY = AnchorY - _pet.GrabOffset.Y;
+        SpriteRotate.CenterX = Size / 2 - _pet.GrabOffset.X / _windowScale;
+        SpriteRotate.CenterY = SpriteAnchorLocalY - _pet.GrabOffset.Y / _windowScale;
         SpriteRotate.Angle = angle;
         SpriteTranslate.Y = offsetY;
 
         bool showShadow = _settings.Display.ShowShadow && state is not (PetState.Drag or PetState.Fall) && _pet.OnGround;
         Shadow.Visibility = showShadow ? Visibility.Visible : Visibility.Hidden;
 
-        Left = _pet.X - Size / 2;
-        Top = _pet.Y - AnchorY;
+        RenderEffect(state, t);
+        MoveWindow();
+    }
+
+    /// <summary>
+    /// 特效位置以腳底為原點、角色大小為單位，以「面向左」為準（面向右時左右對調）。
+    /// </summary>
+    private void RenderEffect(PetState state, double t)
+    {
+        (string name, double x, double y)? fx = state switch
+        {
+            PetState.Sleep => ("zzz", 0.22, -0.62),
+            PetState.Drag => ("hmph", -0.50, -0.62),
+            PetState.Click => ("exclaim", 0.40, -0.82),
+            _ => null,
+        };
+        var image = fx is null ? null : _animations.GetEffect(fx.Value.name);
+        if (fx is null || image is null)
+        {
+            FxImage.Visibility = Visibility.Hidden;
+            return;
+        }
+
+        double w = image.PixelWidth * Size / SpriteCanvas;
+        double h = image.PixelHeight * Size / SpriteCanvas;
+        double cx = AnchorX + (_pet.FacingRight ? -fx.Value.x : fx.Value.x) * Size;
+        double cy = AnchorY + fx.Value.y * Size;
+        double scale = 1, opacity = 1;
+        switch (state)
+        {
+            case PetState.Sleep:
+                // 睡著一會兒才慢慢冒出來，上下飄
+                opacity = Math.Clamp((t - 0.8) / 0.6, 0, 1);
+                cy += Math.Sin(_time * 2 * Math.PI / 2.2) * Size * 0.03;
+                break;
+            case PetState.Drag:
+                cx += Math.Sin(_time * 2 * Math.PI * 6) * Size * 0.01;
+                break;
+            case PetState.Click:
+                // 彈出來：放大到 1.25 倍再縮回
+                double k = Math.Min(1, t / 0.18);
+                scale = k < 1 ? k * 1.25 : 1 + 0.25 * Math.Max(0, 1 - (t - 0.18) / 0.12);
+                break;
+        }
+
+        FxImage.Source = image;
+        FxImage.Width = w;
+        FxImage.Height = h;
+        Canvas.SetLeft(FxImage, cx - w / 2);
+        Canvas.SetTop(FxImage, cy - h / 2);
+        FxScale.CenterX = w / 2;
+        FxScale.CenterY = h / 2;
+        FxScale.ScaleX = FxScale.ScaleY = scale;
+        FxImage.Opacity = opacity;
+        FxImage.Visibility = opacity > 0 ? Visibility.Visible : Visibility.Hidden;
+    }
+
+    private void MoveWindow()
+    {
+        if (_hwnd == IntPtr.Zero) return;
+        int left = (int)Math.Round(_pet.X - AnchorX * _windowScale);
+        int top = (int)Math.Round(_pet.Y - AnchorY * _windowScale);
+        if (left == _windowLeftPx && top == _windowTopPx) return;
+        _windowLeftPx = left;
+        _windowTopPx = top;
+        NativeMethods.SetWindowPos(_hwnd, IntPtr.Zero, left, top, 0, 0,
+            NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE);
+    }
+
+    // ---------- 點穿：只有滑鼠指在角色不透明的地方才接收點擊 ----------
+
+    private void UpdateClickThrough()
+    {
+        bool solid = _pressed || ContextMenu?.IsOpen == true || IsCursorOverSprite();
+        SetClickThrough(!solid);
+    }
+
+    private bool IsCursorOverSprite()
+    {
+        var cursor = ScreenService.CursorPx();
+        // 實體像素 → 視窗 DIP → sprite DIP（反推 RenderTransform）→ 圖片像素
+        var local = new Point(
+            (cursor.X - _windowLeftPx) / _windowScale - SpriteLeft,
+            (cursor.Y - _windowTopPx) / _windowScale - SpriteTop);
+        var inverse = Sprite.RenderTransform.Inverse;
+        if (inverse is null) return false;
+        var p = inverse.Transform(local);
+
+        var frame = _pet.Animator.Frame;
+        int px = (int)Math.Floor(p.X * frame.Width / Size);
+        int py = (int)Math.Floor(p.Y * frame.Height / Size);
+        return frame.AlphaAt(px, py) >= HitAlphaThreshold;
+    }
+
+    private void SetClickThrough(bool enabled)
+    {
+        if (_hwnd == IntPtr.Zero || enabled == _clickThrough) return;
+        int ex = NativeMethods.GetWindowLong(_hwnd, NativeMethods.GWL_EXSTYLE);
+        ex = enabled ? ex | NativeMethods.WS_EX_TRANSPARENT : ex & ~NativeMethods.WS_EX_TRANSPARENT;
+        NativeMethods.SetWindowLong(_hwnd, NativeMethods.GWL_EXSTYLE, ex);
+        _clickThrough = enabled;
     }
 
     // ---------- 視窗設定 ----------
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
-        _dpiScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        _hwnd = new WindowInteropHelper(this).Handle;
+        _windowScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
 
         // 不出現在 Alt+Tab，點桌寵時也不搶走目前視窗的焦點
-        var hwnd = new WindowInteropHelper(this).Handle;
-        int ex = NativeMethods.GetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE);
-        NativeMethods.SetWindowLong(hwnd, NativeMethods.GWL_EXSTYLE,
+        int ex = NativeMethods.GetWindowLong(_hwnd, NativeMethods.GWL_EXSTYLE);
+        NativeMethods.SetWindowLong(_hwnd, NativeMethods.GWL_EXSTYLE,
             ex | NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE);
+
+        _windowLeftPx = _windowTopPx = int.MinValue; // 強制第一次定位
+        Render();
+        SetClickThrough(true);
     }
 
     // ---------- 滑鼠 ----------
@@ -198,7 +344,7 @@ public partial class MainWindow : Window
     {
         base.OnMouseMove(e);
         if (!_pressed || _machine.Current == PetState.Drag) return;
-        if ((_pet.Cursor - _pressCursor).Length >= _settings.Behavior.DragThresholdPx)
+        if ((_pet.Cursor - _pressCursor).Length >= _settings.Behavior.DragThresholdPx * _windowScale)
             _machine.Change(PetState.Drag);
     }
 

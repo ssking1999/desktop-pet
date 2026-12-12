@@ -1,8 +1,7 @@
 {
   "display": {
     "size": 128,
-    "showShadow": true,
-    "startOnBoot": false
+    "showShadow": true
   },
   "behavior": {
     "idleMinSeconds": 5,

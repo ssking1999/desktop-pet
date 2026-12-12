@@ -1,16 +1,17 @@
 using System;
+using System.Diagnostics;
 using Drawing = System.Drawing;
 using WinForms = System.Windows.Forms;
 
 namespace DesktopPet.Services;
 
-/// <summary>系統匣圖示：顯示／隱藏、睡覺／叫醒、離開。雙擊圖示切換顯示。</summary>
+/// <summary>系統匣圖示與選單。雙擊圖示切換顯示。</summary>
 public sealed class TrayService : IDisposable
 {
     private readonly WinForms.NotifyIcon _notifyIcon;
     private readonly Drawing.Icon? _icon;
 
-    public TrayService(MainWindow window, string iconPngPath, Action exit)
+    public TrayService(MainWindow window, string iconPngPath, string settingsPath, Action exit)
     {
         _icon = TryCreateIcon(iconPngPath);
 
@@ -20,16 +21,43 @@ public sealed class TrayService : IDisposable
         var toggleSleep = new WinForms.ToolStripMenuItem("睡覺");
         toggleSleep.Click += (_, _) => window.ToggleSleep();
 
+        var startup = new WinForms.ToolStripMenuItem("開機時自動啟動");
+        startup.Click += (_, _) =>
+        {
+            try
+            {
+                StartupService.SetEnabled(!StartupService.IsEnabled);
+            }
+            catch (Exception ex)
+            {
+                WinForms.MessageBox.Show($"無法變更開機啟動設定：{ex.Message}", "桌寵",
+                    WinForms.MessageBoxButtons.OK, WinForms.MessageBoxIcon.Warning);
+            }
+        };
+
+        var openSettings = new WinForms.ToolStripMenuItem("開啟設定檔…");
+        openSettings.Click += (_, _) =>
+        {
+            // 用記事本開，避免 .json 沒有關聯程式時打不開；存檔後會自動套用
+            Process.Start(new ProcessStartInfo("notepad.exe", $"\"{settingsPath}\"") { UseShellExecute = true });
+        };
+
         var quit = new WinForms.ToolStripMenuItem("離開");
         quit.Click += (_, _) => exit();
 
         var menu = new WinForms.ContextMenuStrip();
-        menu.Items.AddRange(new WinForms.ToolStripItem[] { toggleVisible, toggleSleep, new WinForms.ToolStripSeparator(), quit });
+        menu.Items.AddRange(new WinForms.ToolStripItem[]
+        {
+            toggleVisible, toggleSleep, new WinForms.ToolStripSeparator(),
+            startup, openSettings, new WinForms.ToolStripSeparator(),
+            quit,
+        });
         menu.Opening += (_, _) =>
         {
             toggleVisible.Text = window.IsVisible ? "隱藏桌寵" : "顯示桌寵";
             toggleSleep.Text = window.IsSleeping ? "叫醒" : "睡覺";
             toggleSleep.Enabled = window.IsVisible;
+            startup.Checked = StartupService.IsEnabled;
         };
 
         _notifyIcon = new WinForms.NotifyIcon

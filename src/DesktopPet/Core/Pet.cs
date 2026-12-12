@@ -14,29 +14,34 @@ public enum PetState
     WakeUp,
 }
 
+/// <summary>某個螢幕的工作區（實體像素）與縮放比例（1.0 = 100%）。</summary>
+public readonly record struct MonitorInfo(Rect WorkArea, double Scale);
+
 /// <summary>
 /// 桌寵的共用狀態，所有 Behavior 都讀寫這個物件。
-/// 位置 (X, Y) 是腳底中心，單位是 WPF 的 DIP。
+/// 位置 (X, Y) 是腳底中心，單位是<b>實體像素</b>（虛擬桌面座標），跨不同縮放比例的螢幕也不會錯位。
+/// 設定檔裡的數值（大小、速度、重力）是 DIP，使用時要乘上目前螢幕的 Scale，見 <see cref="Px"/>。
 /// </summary>
 public sealed class Pet
 {
     public const double SquashDuration = 0.15;
 
-    private readonly Func<double, double, Rect> _workAreaAt;
+    private readonly Func<double, double, MonitorInfo> _monitorAt;
     private readonly Func<Point> _cursor;
     private readonly Func<double> _userIdleSeconds;
 
-    public Pet(PetSettings settings, Animator animator, Func<double, double, Rect> workAreaAt,
+    public Pet(PetSettings settings, Animator animator, Func<double, double, MonitorInfo> monitorAt,
         Func<Point> cursor, Func<double> userIdleSeconds)
     {
         Settings = settings;
         Animator = animator;
-        _workAreaAt = workAreaAt;
+        _monitorAt = monitorAt;
         _cursor = cursor;
         _userIdleSeconds = userIdleSeconds;
     }
 
-    public PetSettings Settings { get; }
+    /// <summary>設定檔重新載入時會被替換。</summary>
+    public PetSettings Settings { get; set; }
     public Animator Animator { get; }
     public Random Random { get; } = new();
 
@@ -48,7 +53,7 @@ public sealed class Pet
     /// <summary>sprite 預設面向左；true 表示水平翻轉成面向右。</summary>
     public bool FacingRight { get; set; }
 
-    /// <summary>拖曳時「腳底 − 游標」的位移，讓角色不會瞬移到游標中心。</summary>
+    /// <summary>拖曳時「腳底 − 游標」的位移（實體像素），讓角色不會瞬移到游標中心。</summary>
     public Vector GrabOffset { get; set; }
 
     /// <summary>落地壓扁效果剩餘秒數。</summary>
@@ -60,13 +65,17 @@ public sealed class Pet
     /// <summary>被叫醒或互動後，這段時間內不會因為「深夜」而自動睡著。</summary>
     public DateTime NightSleepSuppressedUntil { get; set; }
 
-    /// <summary>目前所在螢幕的工作區（扣掉工作列）。</summary>
-    public Rect WorkArea => _workAreaAt(X, Y - 1);
+    /// <summary>腳底所在的螢幕。</summary>
+    public MonitorInfo Monitor => _monitorAt(X, Y - 1);
+    public Rect WorkArea => Monitor.WorkArea;
     public double Ground => WorkArea.Bottom;
     public bool OnGround => Math.Abs(Y - Ground) < 1;
 
-    /// <summary>角色半寬，用來判斷碰到螢幕邊緣。</summary>
-    public double HalfWidth => Settings.Display.Size * 0.45;
+    /// <summary>把設定檔的 DIP 數值換算成目前螢幕的實體像素。</summary>
+    public double Px(double dip) => dip * Monitor.Scale;
+
+    /// <summary>角色半寬（實體像素），用來判斷碰到螢幕邊緣。</summary>
+    public double HalfWidth => Px(Settings.Display.Size * 0.45);
 
     public Point Cursor => _cursor();
     public double UserIdleSeconds => _userIdleSeconds();
@@ -75,7 +84,8 @@ public sealed class Pet
     public int ClampX()
     {
         var wa = WorkArea;
-        double min = wa.Left + HalfWidth, max = wa.Right - HalfWidth;
+        double half = HalfWidth;
+        double min = wa.Left + half, max = wa.Right - half;
         if (X < min) { X = min; return -1; }
         if (X > max) { X = max; return 1; }
         return 0;

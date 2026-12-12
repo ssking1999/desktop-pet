@@ -24,5 +24,11 @@
     { "name": "drag",  "crop": [0, 1040, 950, 1210],  "erase": [[650, 1040, 305, 380], [560, 1040, 90, 340]],
       "softErase": [[530, 1290, 50, 90], [575, 1355, 95, 65], [660, 1400, 110, 65]], "flip": false },
     { "name": "sleep", "crop": [900, 1640, 892, 630], "erase": [], "flip": false }
+  ],
+  "_fx說明": "特效圖：輸出到 assets/sprites/fx/<name>.png，只裁到不透明範圍。options 可以覆蓋上面的全域 options。",
+  "fx": [
+    { "name": "zzz",     "crop": [1370, 1650, 300, 240], "options": { "HoleMinArea": 999999, "KeepLargestOnly": true } },
+    { "name": "exclaim", "crop": [790, 1400, 120, 150],  "options": { "HoleMinArea": 999999, "KeepLargestOnly": false } },
+    { "name": "hmph",    "crop": [50, 1535, 175, 110],   "erase": [[190, 1595, 45, 60]], "options": { "HoleMinArea": 999999, "KeepLargestOnly": false } }
   ]
 }

@@ -52,7 +52,7 @@ if ($DebugCrops) {
     $crops = New-Object 'System.Collections.Generic.List[System.Drawing.Rectangle]'
     $names = New-Object 'System.Collections.Generic.List[string]'
     $erases = New-Object 'System.Collections.Generic.List[System.Drawing.Rectangle]'
-    foreach ($s in $cfg.states) {
+    foreach ($s in @($cfg.states) + @($cfg.fx | Where-Object { $_ })) {
         $crops.Add((New-Rect $s.crop)); $names.Add($s.name)
         foreach ($e in $s.erase) { $erases.Add((New-Rect $e)) }
     }
@@ -97,6 +97,24 @@ foreach ($it in $items) {
     $sp.Save((Join-Path $dir '000.png'), [System.Drawing.Imaging.ImageFormat]::Png)
     $sprites.Add($sp); $names.Add($it.Name)
     Write-Host "  輸出 $($it.Name)/000.png"
+}
+
+# 4. 特效（fx）：同樣去背、用同一個縮放比例，但只裁到不透明範圍
+if ($cfg.fx) {
+    $fxDir = Join-Path $outDir 'fx'
+    New-Item -ItemType Directory -Force $fxDir | Out-Null
+    foreach ($f in $cfg.fx) {
+        $fo = New-Object SliceOptions
+        foreach ($prop in $cfg.options.PSObject.Properties) { $fo.($prop.Name) = $prop.Value }
+        if ($f.options) { foreach ($prop in $f.options.PSObject.Properties) { $fo.($prop.Name) = $prop.Value } }
+        $erase = [System.Drawing.Rectangle[]]@($f.erase | Where-Object { $_ } | ForEach-Object { New-Rect $_ })
+        $cut = [SpriteSlicer]::Cutout($src, (New-Rect $f.crop), $erase, $null, $fo)
+        $bounds = [SpriteSlicer]::OpaqueBounds($cut)
+        $fx = [SpriteSlicer]::Trim($cut, $bounds, $scale)
+        $fx.Save((Join-Path $fxDir "$($f.name).png"), [System.Drawing.Imaging.ImageFormat]::Png)
+        Write-Host ("  輸出 fx/{0}.png（{1}x{2}）" -f $f.name, $fx.Width, $fx.Height)
+        $fx.Dispose(); $cut.Dispose()
+    }
 }
 
 if ($Preview) {

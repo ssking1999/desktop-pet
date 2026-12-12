@@ -7,7 +7,7 @@ namespace DesktopPet.Core;
 /// <summary>只負責切換狀態；移動與物理寫在各個 Behavior。轉換規則見 docs/狀態機.md。</summary>
 public sealed class StateMachine
 {
-    private const double MaxThrowSpeed = 1500;
+    private const double MaxThrowSpeed = 1500; // DIP/秒
 
     private readonly Pet _pet;
     private readonly Dictionary<PetState, IBehavior> _behaviors = new()
@@ -56,8 +56,9 @@ public sealed class StateMachine
         double ground = _pet.Ground;
         if (_pet.Y < ground - 1)
         {
-            _pet.Vx = Math.Clamp(_pet.Vx, -MaxThrowSpeed, MaxThrowSpeed);
-            _pet.Vy = Math.Clamp(_pet.Vy, -MaxThrowSpeed, MaxThrowSpeed);
+            double max = _pet.Px(MaxThrowSpeed);
+            _pet.Vx = Math.Clamp(_pet.Vx, -max, max);
+            _pet.Vy = Math.Clamp(_pet.Vy, -max, max);
             Change(PetState.Fall);
         }
         else

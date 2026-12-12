@@ -1,26 +1,35 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Windows;
-using Drawing = System.Drawing;
-using WinForms = System.Windows.Forms;
+using DesktopPet.Core;
 
 namespace DesktopPet.Services;
 
 /// <summary>
-/// 螢幕資訊。WinForms 給的是實體像素，這裡換算成 WPF 的 DIP。
-/// 注意：目前用單一 DPI 比例換算，各螢幕縮放比例不同時位置可能有偏差（第 2 期處理 Per-Monitor DPI）。
+/// 螢幕資訊，全部用實體像素（虛擬桌面座標）。程式以 Per-Monitor V2 執行，
+/// 所以每個螢幕各自回報自己的工作區和縮放比例。
 /// </summary>
 public static class ScreenService
 {
-    public static Rect WorkAreaAt(double xDip, double yDip, double scale)
+    public static MonitorInfo MonitorAt(double x, double y)
     {
-        var pt = new Drawing.Point((int)Math.Round(xDip * scale), (int)Math.Round(yDip * scale));
-        var r = WinForms.Screen.FromPoint(pt).WorkingArea;
-        return new Rect(r.Left / scale, r.Top / scale, r.Width / scale, r.Height / scale);
+        var pt = new NativeMethods.POINT { X = (int)Math.Round(x), Y = (int)Math.Round(y) };
+        IntPtr monitor = NativeMethods.MonitorFromPoint(pt, NativeMethods.MONITOR_DEFAULTTONEAREST);
+
+        var info = new NativeMethods.MONITORINFO { cbSize = Marshal.SizeOf<NativeMethods.MONITORINFO>() };
+        if (!NativeMethods.GetMonitorInfo(monitor, ref info))
+            return new MonitorInfo(SystemParameters.WorkArea, 1);
+
+        double scale = 1;
+        if (NativeMethods.GetDpiForMonitor(monitor, NativeMethods.MDT_EFFECTIVE_DPI, out uint dpiX, out _) == 0 && dpiX > 0)
+            scale = dpiX / 96.0;
+
+        var r = info.rcWork;
+        return new MonitorInfo(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), scale);
     }
 
-    public static Point CursorDip(double scale)
+    public static Point CursorPx()
     {
-        var p = WinForms.Cursor.Position;
-        return new Point(p.X / scale, p.Y / scale);
+        return NativeMethods.GetCursorPos(out var p) ? new Point(p.X, p.Y) : new Point();
     }
 }

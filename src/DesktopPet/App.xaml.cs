@@ -13,6 +13,7 @@ public partial class App : Application
     private Mutex? _mutex;
     private bool _ownsMutex;
     private TrayService? _tray;
+    private SettingsWatcher? _settingsWatcher;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -29,12 +30,15 @@ public partial class App : Application
 
         string baseDir = AppContext.BaseDirectory;
         string spritesDir = Path.Combine(baseDir, "assets", "sprites");
+        string settingsPath = Path.Combine(baseDir, "config", "settings.json");
         try
         {
-            var settings = PetSettings.Load(Path.Combine(baseDir, "config", "settings.json"));
+            var settings = PetSettings.Load(settingsPath);
             var animations = AnimationLibrary.Load(spritesDir);
             var window = new MainWindow(settings, animations);
-            _tray = new TrayService(window, Path.Combine(spritesDir, "idle", "000.png"), Shutdown);
+            _tray = new TrayService(window, Path.Combine(spritesDir, "idle", "000.png"), settingsPath, Shutdown);
+            if (Directory.Exists(Path.GetDirectoryName(settingsPath)))
+                _settingsWatcher = new SettingsWatcher(settingsPath, window.ApplySettings);
             window.Show();
         }
         catch (Exception ex)
@@ -46,6 +50,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _settingsWatcher?.Dispose();
         _tray?.Dispose();
         if (_ownsMutex) _mutex?.ReleaseMutex();
         _mutex?.Dispose();
