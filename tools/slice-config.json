@@ -31,6 +31,6 @@
   "fx": [
     { "name": "zzz",     "crop": [1370, 1650, 300, 240], "options": { "HoleMinArea": 999999, "KeepLargestOnly": true } },
     { "name": "exclaim", "crop": [790, 1400, 120, 150],  "options": { "HoleMinArea": 999999, "KeepLargestOnly": false } },
-    { "name": "hmph",    "crop": [50, 1535, 175, 110],   "erase": [[190, 1595, 45, 60]], "options": { "HoleMinArea": 999999, "KeepLargestOnly": false } }
+    { "name": "hmph",    "text": "GoGi~", "font": "Comic Sans MS", "height": 26, "color": "#2B2B2B" }
   ]
 }

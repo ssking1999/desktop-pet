@@ -128,6 +128,16 @@ if ($cfg.fx) {
     $fxDir = Join-Path $outDir 'fx'
     New-Item -ItemType Directory -Force $fxDir | Out-Null
     foreach ($f in $cfg.fx) {
+        if ($f.text) {
+            # 文字特效：不從原圖裁，直接用字型畫（text、font、height、color）
+            $font = if ($f.font) { $f.font } else { 'Comic Sans MS' }
+            $color = [System.Drawing.ColorTranslator]::FromHtml($(if ($f.color) { $f.color } else { '#2B2B2B' }))
+            $fx = [SpriteSlicer]::TextFx($f.text, $font, [int]$f.height, $color)
+            $fx.Save((Join-Path $fxDir "$($f.name).png"), [System.Drawing.Imaging.ImageFormat]::Png)
+            Write-Host ("  輸出 fx/{0}.png（文字「{1}」，{2}x{3}）" -f $f.name, $f.text, $fx.Width, $fx.Height)
+            $fx.Dispose()
+            continue
+        }
         $fo = New-Object SliceOptions
         foreach ($prop in $cfg.options.PSObject.Properties) { $fo.($prop.Name) = $prop.Value }
         if ($f.options) { foreach ($prop in $f.options.PSObject.Properties) { $fo.($prop.Name) = $prop.Value } }

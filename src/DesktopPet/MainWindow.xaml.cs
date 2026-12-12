@@ -252,7 +252,7 @@ public partial class MainWindow : Window
         (string name, double x, double y)? fx = state switch
         {
             PetState.Sleep => ("zzz", 0.22, -0.62),
-            PetState.Drag => ("hmph", -0.50, -0.62),
+            PetState.Drag => ("hmph", -0.58, -0.62),   // 「GoGi~」比較寬，往左放才不會蓋到頭、也不會超出視窗（左緣 -0.8）
             PetState.Click => ("exclaim", 0.40, -0.82),
             _ => null,
         };

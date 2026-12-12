@@ -256,6 +256,26 @@ public static class SpriteSlicer
         return result;
     }
 
+    // ---------- 文字特效：用字型畫出文字，裁到不透明範圍後縮到指定高度 ----------
+    public static Bitmap TextFx(string text, string fontName, int height, Color color)
+    {
+        const int big = 240;   // 先畫大張再縮小，邊緣比較平滑
+        using (var font = new Font(fontName, big, FontStyle.Bold, GraphicsUnit.Pixel))
+        using (var canvas = new Bitmap(big * Math.Max(1, text.Length) + big, big * 2, PixelFormat.Format32bppArgb))
+        {
+            using (var g = Graphics.FromImage(canvas))
+            using (var brush = new SolidBrush(color))
+            {
+                g.Clear(Color.Transparent);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                g.DrawString(text, font, brush, big / 4f, big / 4f);
+            }
+            var bounds = OpaqueBounds(canvas);
+            return Trim(canvas, bounds, (double)height / bounds.Height);
+        }
+    }
+
     // ---------- 預覽圖：棋盤格背景 + 基準點十字 ----------
     public static Bitmap Preview(List<Bitmap> sprites, List<string> names, int anchorX, int anchorY)
     {

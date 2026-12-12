@@ -31,7 +31,7 @@
                 </TransformGroup>
             </Image.RenderTransform>
         </Image>
-        <!-- 特效：Zzz、哼~、!! -->
+        <!-- 特效：Zzz、GoGi~、!! -->
         <Image x:Name="FxImage" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality">
             <Image.RenderTransform>
                 <ScaleTransform x:Name="FxScale" />

@@ -87,10 +87,10 @@ public sealed class BehaviorSettings
     public double CrawlSpeedPxPerSec { get; set; } = 40;
     public double CrawlMaxSeconds { get; set; } = 10;
     public double DragThresholdPx { get; set; } = 4;
-    public double SleepAfterSeconds { get; set; } = 300;
+    public double SleepAfterSeconds { get; set; } = 3600;
     public string NightStart { get; set; } = "23:30";
     public string NightEnd { get; set; } = "07:00";
-    public double HungerIntervalMinutes { get; set; } = 60;
+    public double HungerIntervalMinutes { get; set; } = 10;
     public string HungerText { get; set; } = "我想吃相演";
 
     /// <summary>現在是否在深夜時段（可跨午夜，例如 23:30～07:00）。起訖相同表示停用。</summary>
