@@ -13,6 +13,7 @@
         <ContextMenu Opened="ContextMenu_Opened">
             <MenuItem Header="餵食" Click="FeedMenu_Click" />
             <MenuItem Header="睡覺" Tag="sleep" Click="SleepMenu_Click" />
+            <MenuItem Header="開車" Tag="drive" Click="DriveMenu_Click" />
             <Separator />
             <MenuItem Header="離開" Click="ExitMenu_Click" />
         </ContextMenu>

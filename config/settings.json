@@ -13,7 +13,9 @@
     "nightStart": "23:30",
     "nightEnd": "07:00",
     "hungerIntervalMinutes": 10,
-    "hungerText": "我想吃相演"
+    "hungerText": "我想吃相演",
+    "driveSpeedPxPerSec": 60,
+    "driveText": "我開內線怎麼你了"
   },
   "physics": {
     "gravityPxPerSec2": 2400,
@@ -24,7 +26,16 @@
     "fps": 30
   },
   "sound": {
-    "enabled": false,
-    "volume": 0.5
+    "enabled": true,
+    "volume": 0.5,
+    "snore": true
+  },
+  "reminders": {
+    "enabled": true,
+    "showSeconds": 8,
+    "awayMinutes": 5,
+    "water": { "enabled": true, "intervalMinutes": 45, "text": "記得喝水喔～" },
+    "stand": { "enabled": true, "intervalMinutes": 60, "text": "坐好久了，起來動一動吧！" },
+    "hourly": { "enabled": true, "text": "{time} 了！" }
   }
 }

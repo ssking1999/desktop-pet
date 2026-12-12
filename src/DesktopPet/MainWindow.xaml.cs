@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -34,6 +35,12 @@ public partial class MainWindow : Window
     private readonly AnimationLibrary _animations;
     private readonly Pet _pet;
     private readonly StateMachine _machine;
+    private readonly ReminderService _reminders = new();
+    private string _reminderText = "";
+    private double _reminderLeft;  // 提醒泡泡還要顯示幾秒
+    private readonly SoundService _sounds = new(Path.Combine(AppContext.BaseDirectory, "assets", "sounds"));
+    private bool _reminderHop;     // 這次 Click 是提醒造成的（播「叮」不播「啵」）
+    private bool _hungrySpeaking;  // 上一幀是否正在喊餓（偵測開始喊的那一刻）
     private readonly DispatcherTimer _timer;
     private readonly Stopwatch _clock = new();
     private PetSettings _settings;
@@ -54,6 +61,8 @@ public partial class MainWindow : Window
 
         _pet = new Pet(settings, new Animator(animations), ScreenService.MonitorAt, ScreenService.CursorPx, UserIdle.Seconds);
         _machine = new StateMachine(_pet);
+        _machine.StateChanged += OnStateChanged;
+        _sounds.Apply(settings.Sound);
         ApplyLayout();
 
         // 從主螢幕右上方掉下來（主螢幕一定包含 (0,0)）
@@ -110,11 +119,22 @@ public partial class MainWindow : Window
         {
             _machine.Change(PetState.WakeUp);
         }
-        else if (_machine.Current is (PetState.Idle or PetState.Crawl or PetState.Click or PetState.WakeUp or PetState.Hungry) && _pet.OnGround)
+        else if (_machine.Current is (PetState.Idle or PetState.Crawl or PetState.Click or PetState.WakeUp or PetState.Hungry or PetState.Drive) && _pet.OnGround)
         {
             _pet.ForcedSleep = true;
             _machine.Change(PetState.Sleep);
         }
+    }
+
+    public bool IsDriving => _machine.Current == PetState.Drive;
+
+    /// <summary>開車／停車（停車時像睡醒一樣爬起來）。</summary>
+    public void ToggleDrive()
+    {
+        if (_machine.Current == PetState.Drive)
+            _machine.Change(PetState.WakeUp);
+        else if (_machine.Current is not (PetState.Drag or PetState.Fall) && _pet.OnGround)
+            _machine.Change(PetState.Drive);
     }
 
     public bool IsHungry => _pet.IsHungry;
@@ -132,9 +152,12 @@ public partial class MainWindow : Window
         else
         {
             _timer.Stop();
+            _sounds.SetLoop(null);
             Hide();
         }
     }
+
+    public bool SoundEnabled => _settings.Sound.Enabled;
 
     /// <summary>設定檔存檔後即時套用。</summary>
     public void ApplySettings(PetSettings settings)
@@ -142,6 +165,7 @@ public partial class MainWindow : Window
         _settings = settings;
         _pet.Settings = settings;
         _timer.Interval = FrameInterval;
+        _sounds.Apply(settings.Sound);
         ApplyLayout();
         if (_pet.OnGround) _pet.ClampX();
         Render();
@@ -157,10 +181,76 @@ public partial class MainWindow : Window
         _time += dt;
 
         _machine.Update(dt);
+        UpdateReminders(dt);
+        UpdateSounds();
         _pet.Animator.Update(dt);
         _pet.SquashRemaining = Math.Max(0, _pet.SquashRemaining - dt);
         Render();
         UpdateClickThrough();
+    }
+
+    /// <summary>提醒到了就跳一下、冒對話泡泡。</summary>
+    private void UpdateReminders(double dt)
+    {
+        var state = _machine.Current;
+        bool asleep = state == PetState.Sleep;
+        bool canSpeak = !asleep && state is not (PetState.Drag or PetState.Fall) && _pet.OnGround;
+        string? text = _reminders.Update(_settings.Reminders, _settings.Behavior, dt, DateTime.Now,
+                                         _pet.UserIdleSeconds, canSpeak, asleep);
+        if (text is not null)
+        {
+            _reminderText = text;
+            _reminderLeft = _settings.Reminders.ShowSeconds;
+            _sounds.Play("ding");
+            if (state is PetState.Idle or PetState.Crawl)
+            {
+                _reminderHop = true;
+                _machine.Change(PetState.Click);
+                _reminderHop = false;
+            }
+        }
+        else
+        {
+            _reminderLeft = Math.Max(0, _reminderLeft - dt);
+        }
+        if (asleep) _reminderLeft = 0;
+    }
+
+    // ---------- 音效 ----------
+
+    /// <summary>開發測試用：第一次落地後切到這個狀態（見 App 的 --state 參數）。</summary>
+    public PetState? StartState { get; set; }
+
+    private void OnStateChanged(PetState from, PetState to)
+    {
+        if (from == PetState.Fall && StartState is { } start)
+        {
+            StartState = null;
+            Dispatcher.BeginInvoke(() => _machine.Change(start)); // 不要在切換途中再切換
+        }
+
+        switch (to)
+        {
+            case PetState.Drag:
+                _sounds.Play("gogi");
+                break;
+            case PetState.Click when !_reminderHop:
+                _sounds.Play("pop");
+                break;
+        }
+    }
+
+    /// <summary>持續性的聲音：睡著打呼（Zzz 冒出來後開始）、每次喊餓時肚子咕嚕叫。</summary>
+    private void UpdateSounds()
+    {
+        var state = _machine.Current;
+        double t = _machine.TimeInState;
+        bool snoring = (state == PetState.Sleep && t > 0.8) || state == PetState.Drive; // 開車也是睡著開的
+        _sounds.SetLoop(snoring ? "snore" : null);
+
+        bool speaking = state == PetState.Hungry && HungryBehavior.IsSpeaking(t);
+        if (speaking && !_hungrySpeaking) _sounds.Play("growl");
+        _hungrySpeaking = speaking;
     }
 
     private void Render()
@@ -195,6 +285,11 @@ public partial class MainWindow : Window
                 offsetX = Math.Sin(_time * 2 * Math.PI * 9) * Size * 0.006;
                 sy = 0.96 + 0.012 * Math.Sin(_time * 2 * Math.PI / 1.6);
                 break;
+            case PetState.Drive:
+                // 車子圖比較小，放大顯示；路面顛簸上下晃
+                sx = sy = DriveBehavior.DisplayScale;
+                offsetY = -Math.Abs(Math.Sin(_time * 2 * Math.PI * 1.2)) * Size * 0.012;
+                break;
         }
         if (_pet.SquashRemaining > 0)
         {
@@ -218,6 +313,8 @@ public partial class MainWindow : Window
 
         bool showShadow = _settings.Display.ShowShadow && state is not (PetState.Drag or PetState.Fall) && _pet.OnGround;
         Shadow.Visibility = showShadow ? Visibility.Visible : Visibility.Hidden;
+        Shadow.Width = Size * (state == PetState.Drive ? 1.2 : 0.5); // 車子的影子比較寬
+        Canvas.SetLeft(Shadow, AnchorX - Shadow.Width / 2);
 
         RenderEffect(state, t);
         RenderSpeech(state, t);
@@ -227,7 +324,14 @@ public partial class MainWindow : Window
     /// <summary>對話泡泡放在頭頂上方，置中。</summary>
     private void RenderSpeech(PetState state, double t)
     {
-        string text = state == PetState.Hungry && HungryBehavior.IsSpeaking(t) ? _settings.Behavior.HungerText : "";
+        // 提醒優先；被抓著或在空中時先藏起來
+        string text = "";
+        if (_reminderLeft > 0 && state is not (PetState.Drag or PetState.Fall))
+            text = _reminderText;
+        else if (state == PetState.Hungry && HungryBehavior.IsSpeaking(t))
+            text = _settings.Behavior.HungerText;
+        else if (state == PetState.Drive && DriveBehavior.IsSpeaking(t))
+            text = _settings.Behavior.DriveText;
         if (string.IsNullOrWhiteSpace(text))
         {
             Speech.Visibility = Visibility.Hidden;
@@ -240,7 +344,8 @@ public partial class MainWindow : Window
         Speech.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
         var size = Speech.DesiredSize;
         Canvas.SetLeft(Speech, Math.Clamp(AnchorX - size.Width / 2, 0, Math.Max(0, Width - size.Width)));
-        Canvas.SetTop(Speech, Math.Max(0, AnchorY - Size * 0.93 - size.Height));
+        double headTop = state == PetState.Drive ? 1.05 : 0.93; // 坐在車上頭比較高
+        Canvas.SetTop(Speech, Math.Max(0, AnchorY - Size * headTop - size.Height));
         Speech.Visibility = Visibility.Visible;
     }
 
@@ -386,6 +491,7 @@ public partial class MainWindow : Window
         if (!_pressed) return;
         _pressed = false;
         ReleaseMouseCapture();
+        if (_machine.Current != PetState.Drag) _reminderLeft = 0; // 點一下表示「知道了」
 
         switch (_machine.Current)
         {
@@ -393,6 +499,7 @@ public partial class MainWindow : Window
                 _machine.ReleaseDrag();
                 break;
             case PetState.Sleep:
+            case PetState.Drive:  // 點一下就停車
                 _machine.Change(PetState.WakeUp);
                 break;
             case PetState.Idle:
@@ -421,12 +528,16 @@ public partial class MainWindow : Window
         {
             if (item is MenuItem { Tag: "sleep" } sleepItem)
                 sleepItem.Header = IsSleeping ? "叫醒" : "睡覺";
+            else if (item is MenuItem { Tag: "drive" } driveItem)
+                driveItem.Header = IsDriving ? "停車" : "開車";
         }
     }
 
     private void FeedMenu_Click(object sender, RoutedEventArgs e) => Feed();
 
     private void SleepMenu_Click(object sender, RoutedEventArgs e) => ToggleSleep();
+
+    private void DriveMenu_Click(object sender, RoutedEventArgs e) => ToggleDrive();
 
     private void ExitMenu_Click(object sender, RoutedEventArgs e) => Application.Current.Shutdown();
 }

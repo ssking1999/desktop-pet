@@ -20,6 +20,7 @@ public sealed class StateMachine
         [PetState.Click] = new ClickBehavior(),
         [PetState.WakeUp] = new WakeUpBehavior(),
         [PetState.Hungry] = new HungryBehavior(),
+        [PetState.Drive] = new DriveBehavior(),
     };
     private bool _started;
 
@@ -35,12 +36,17 @@ public sealed class StateMachine
         _started = true;
     }
 
+    /// <summary>狀態切換後觸發（舊狀態、新狀態），給音效等外部反應用。</summary>
+    public event Action<PetState, PetState>? StateChanged;
+
     public void Change(PetState next)
     {
         if (!_started) { Start(next); return; }
+        var previous = Current;
         _behaviors[Current].Exit(_pet);
         Current = next;
         Enter(next);
+        StateChanged?.Invoke(previous, next);
     }
 
     public void Update(double dt)

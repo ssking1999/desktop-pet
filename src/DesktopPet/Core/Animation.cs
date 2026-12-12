@@ -56,12 +56,14 @@ public sealed class AnimationLibrary
         ["click"] = (100, false),
         ["wakeup"] = (120, false),
         ["hungry"] = (150, true),
+        ["drive"] = (300, true),
     };
 
     // 缺圖時改用哪個狀態的圖
     private static readonly Dictionary<string, string> Fallbacks = new()
     {
         ["hungry"] = "idle",
+        ["drive"] = "sleep",
         ["fall"] = "drag",
         ["click"] = "idle",
         ["wakeup"] = "sleep",

@@ -24,6 +24,9 @@ public sealed class TrayService : IDisposable
         var toggleSleep = new WinForms.ToolStripMenuItem("睡覺");
         toggleSleep.Click += (_, _) => window.ToggleSleep();
 
+        var drive = new WinForms.ToolStripMenuItem("開車");
+        drive.Click += (_, _) => window.ToggleDrive();
+
         var startup = new WinForms.ToolStripMenuItem("開機時自動啟動");
         startup.Click += (_, _) =>
         {
@@ -34,6 +37,21 @@ public sealed class TrayService : IDisposable
             catch (Exception ex)
             {
                 WinForms.MessageBox.Show($"無法變更開機啟動設定：{ex.Message}", "桌寵",
+                    WinForms.MessageBoxButtons.OK, WinForms.MessageBoxIcon.Warning);
+            }
+        };
+
+        var sound = new WinForms.ToolStripMenuItem("音效");
+        sound.Click += (_, _) =>
+        {
+            try
+            {
+                // 寫回設定檔，SettingsWatcher 會接著套用
+                SettingsWriter.Set(settingsPath, "sound", "enabled", !window.SoundEnabled);
+            }
+            catch (Exception ex)
+            {
+                WinForms.MessageBox.Show($"無法寫入設定檔：{ex.Message}", "桌寵",
                     WinForms.MessageBoxButtons.OK, WinForms.MessageBoxIcon.Warning);
             }
         };
@@ -51,8 +69,8 @@ public sealed class TrayService : IDisposable
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.AddRange(new WinForms.ToolStripItem[]
         {
-            toggleVisible, feed, toggleSleep, new WinForms.ToolStripSeparator(),
-            startup, openSettings, new WinForms.ToolStripSeparator(),
+            toggleVisible, feed, toggleSleep, drive, new WinForms.ToolStripSeparator(),
+            sound, startup, openSettings, new WinForms.ToolStripSeparator(),
             quit,
         });
         menu.Opening += (_, _) =>
@@ -60,9 +78,12 @@ public sealed class TrayService : IDisposable
             toggleVisible.Text = window.IsVisible ? "隱藏桌寵" : "顯示桌寵";
             toggleSleep.Text = window.IsSleeping ? "叫醒" : "睡覺";
             toggleSleep.Enabled = window.IsVisible;
+            drive.Text = window.IsDriving ? "停車" : "開車";
+            drive.Enabled = window.IsVisible;
             feed.Text = window.IsHungry ? "餵食（肚子餓了！）" : "餵食";
             feed.Enabled = window.IsVisible;
             startup.Checked = StartupService.IsEnabled;
+            sound.Checked = window.SoundEnabled;
         };
 
         _notifyIcon = new WinForms.NotifyIcon

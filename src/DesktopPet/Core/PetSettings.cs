@@ -13,6 +13,7 @@ public sealed class PetSettings
     public PhysicsSettings Physics { get; set; } = new();
     public AnimationSettings Animation { get; set; } = new();
     public SoundSettings Sound { get; set; } = new();
+    public ReminderSettings Reminders { get; set; } = new();
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -61,6 +62,17 @@ public sealed class PetSettings
         Physics ??= new();
         Animation ??= new();
         Sound ??= new();
+        Reminders ??= new();
+        Reminders.Water ??= new();
+        Reminders.Stand ??= new();
+        Reminders.Hourly ??= new();
+        Reminders.ShowSeconds = Math.Clamp(Reminders.ShowSeconds, 2, 120);
+        Reminders.AwayMinutes = Math.Max(1, Reminders.AwayMinutes);
+        Reminders.Water.IntervalMinutes = Math.Max(0.1, Reminders.Water.IntervalMinutes);
+        Reminders.Stand.IntervalMinutes = Math.Max(0.1, Reminders.Stand.IntervalMinutes);
+        Reminders.Water.Text ??= "";
+        Reminders.Stand.Text ??= "";
+        Reminders.Hourly.Text ??= "";
         Display.Size = Math.Clamp(Display.Size, 32, 512);
         Behavior.IdleMinSeconds = Math.Max(0, Behavior.IdleMinSeconds);
         Behavior.IdleMaxSeconds = Math.Max(Behavior.IdleMinSeconds, Behavior.IdleMaxSeconds);
@@ -68,9 +80,12 @@ public sealed class PetSettings
         Behavior.SleepAfterSeconds = Math.Max(10, Behavior.SleepAfterSeconds);
         Behavior.HungerIntervalMinutes = Math.Max(0.1, Behavior.HungerIntervalMinutes);
         Behavior.HungerText ??= "";
+        Behavior.DriveText ??= "";
+        Behavior.DriveSpeedPxPerSec = Math.Clamp(Behavior.DriveSpeedPxPerSec, 0, 1000);
         Physics.GravityPxPerSec2 = Math.Clamp(Physics.GravityPxPerSec2, 100, 20000);
         Physics.MaxFallSpeedPxPerSec = Math.Clamp(Physics.MaxFallSpeedPxPerSec, 100, 10000);
         Animation.Fps = Math.Clamp(Animation.Fps, 10, 60);
+        Sound.Volume = Math.Clamp(Sound.Volume, 0, 1);
     }
 }
 
@@ -92,6 +107,8 @@ public sealed class BehaviorSettings
     public string NightEnd { get; set; } = "07:00";
     public double HungerIntervalMinutes { get; set; } = 10;
     public string HungerText { get; set; } = "我想吃相演";
+    public double DriveSpeedPxPerSec { get; set; } = 60;
+    public string DriveText { get; set; } = "我開內線怎麼你了";
 
     /// <summary>現在是否在深夜時段（可跨午夜，例如 23:30～07:00）。起訖相同表示停用。</summary>
     public bool IsNight(DateTime now)
@@ -117,8 +134,34 @@ public sealed class AnimationSettings
     public int Fps { get; set; } = 30;
 }
 
+/// <summary>對話泡泡提醒，見 Core/ReminderService.cs。</summary>
+public sealed class ReminderSettings
+{
+    public bool Enabled { get; set; } = true;
+    public double ShowSeconds { get; set; } = 8;
+    public double AwayMinutes { get; set; } = 5;
+    public IntervalReminder Water { get; set; } = new() { IntervalMinutes = 45, Text = "記得喝水喔～" };
+    public IntervalReminder Stand { get; set; } = new() { IntervalMinutes = 60, Text = "坐好久了，起來動一動吧！" };
+    public HourlyReminder Hourly { get; set; } = new();
+}
+
+public sealed class IntervalReminder
+{
+    public bool Enabled { get; set; } = true;
+    public double IntervalMinutes { get; set; } = 60;
+    public string Text { get; set; } = "";
+}
+
+public sealed class HourlyReminder
+{
+    public bool Enabled { get; set; } = true;
+    public string Text { get; set; } = "{time} 了！";
+}
+
+/// <summary>音效，檔案在 assets/sounds/，見 Services/SoundService.cs。</summary>
 public sealed class SoundSettings
 {
-    public bool Enabled { get; set; }
-    public double Volume { get; set; } = 0.5;
+    public bool Enabled { get; set; } = true;
+    public double Volume { get; set; } = 0.5;   // 0～1
+    public bool Snore { get; set; } = true;     // 睡覺時打呼（循環播放，嫌吵可以單獨關掉）
 }

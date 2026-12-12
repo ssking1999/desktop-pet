@@ -19,6 +19,7 @@
   <ItemGroup>
     <!-- 素材與設定檔從專案根目錄複製到輸出資料夾 -->
     <Content Include="..\..\assets\sprites\**\*.png" LinkBase="assets\sprites" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\assets\sounds\**\*.wav" LinkBase="assets\sounds" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\config\settings.json" Link="config\settings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

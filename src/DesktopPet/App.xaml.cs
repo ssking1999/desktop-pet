@@ -39,6 +39,10 @@ public partial class App : Application
             _tray = new TrayService(window, Path.Combine(spritesDir, "idle", "000.png"), settingsPath, Shutdown);
             if (Directory.Exists(Path.GetDirectoryName(settingsPath)))
                 _settingsWatcher = new SettingsWatcher(settingsPath, window.ApplySettings);
+            // 開發測試用：DesktopPet.exe --state drive，第一次落地後直接切到指定狀態
+            int i = Array.IndexOf(e.Args, "--state");
+            if (i >= 0 && i + 1 < e.Args.Length && Enum.TryParse<PetState>(e.Args[i + 1], true, out var state))
+                window.StartState = state;
             window.Show();
         }
         catch (Exception ex)

@@ -86,7 +86,7 @@ foreach ($s in $cfg.states) {
     $cut = [SpriteSlicer]::Cutout($img, (New-Rect $s.crop), $erase, $soft, $so)
     $bounds = [SpriteSlicer]::OpaqueBounds($cut)
     $cut.Save((Join-Path $cutoutDir "$($s.name).png"), [System.Drawing.Imaging.ImageFormat]::Png)
-    $items += [pscustomobject]@{ Name = $s.name; Cut = $cut; Bounds = $bounds; Flip = [bool]$s.flip; MatchHeight = $s.matchHeight; Scale = 0.0 }
+    $items += [pscustomobject]@{ Name = $s.name; Cut = $cut; Bounds = $bounds; Flip = [bool]$s.flip; MatchHeight = $s.matchHeight; Fit = [bool]$s.fit; Scale = 0.0 }
     Write-Host ("  {0,-6} 去背完成，角色範圍 {1}x{2}" -f $s.name, $bounds.Width, $bounds.Height)
 }
 
@@ -94,7 +94,7 @@ foreach ($s in $cfg.states) {
 #    來自其他圖檔的狀態（畫的大小不同）用 matchHeight 指定：縮放到和某個狀態一樣高，不參與 auto 計算
 $canvas = [int]$cfg.canvas
 $ax = [int]$cfg.anchor[0]; $ay = [int]$cfg.anchor[1]
-$shared = @($items | Where-Object { -not $_.MatchHeight })
+$shared = @($items | Where-Object { -not $_.MatchHeight -and -not $_.Fit })
 if ($cfg.scale -eq 'auto') {
     $m = [int]$cfg.fitMargin
     $scale = ($shared | ForEach-Object {
@@ -103,6 +103,13 @@ if ($cfg.scale -eq 'auto') {
 } else { $scale = [double]$cfg.scale }
 Write-Host ("縮放比例：{0:N4}" -f $scale)
 foreach ($it in $items) {
+    if ($it.Fit) {
+        # fit：自己縮放到剛好塞滿畫布（例如連車子一起的大圖，程式再放大顯示）
+        $m = [int]$cfg.fitMargin
+        $it.Scale = [Math]::Min(($canvas - 2 * $m) / $it.Bounds.Width, ($ay - $m) / $it.Bounds.Height)
+        Write-Host ("  {0} 單獨塞滿畫布，縮放比例 {1:N4}" -f $it.Name, $it.Scale)
+        continue
+    }
     if (-not $it.MatchHeight) { $it.Scale = $scale; continue }
     $ref = $items | Where-Object { $_.Name -eq $it.MatchHeight } | Select-Object -First 1
     if (-not $ref) { throw "$($it.Name) 的 matchHeight 指向不存在的狀態：$($it.MatchHeight)" }

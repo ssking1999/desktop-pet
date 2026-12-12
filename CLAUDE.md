@@ -16,6 +16,7 @@ Windows 桌面寵物。角色是長髮、戴眼鏡、穿黑色帽 T 和軍綠工
 - 建置：`dotnet build src/DesktopPet/DesktopPet.csproj`，執行 `src/DesktopPet/bin/Debug/net8.0-windows/DesktopPet.exe`
   - `assets/sprites/**` 和 `config/settings.json` 會在建置時複製到輸出資料夾，改了素材要重新 build
   - 只能開一隻（Mutex），重新執行前要先從右鍵選單或系統匣「離開」
+  - 測試某個狀態：`DesktopPet.exe --state drive`（第一次落地後直接切過去，狀態名稱同 `PetState`，不分大小寫）
 - 打包：`powershell -ExecutionPolicy Bypass -File tools/publish.ps1 -Version x.y.z` → `dist/DesktopPet-win-x64.zip`（self-contained 單一 exe，約 63 MB）
 - GitHub：公開 repo https://github.com/ssking1999/desktop-pet ，授權為保留所有權利（見 LICENSE）
   - commit 作者用 noreply 信箱（已設在 repo 的 git config），不要用私人信箱
@@ -47,3 +48,5 @@ config/settings.json 使用者設定（預設值）
 - 工具腳本用 PowerShell 5.1 + 內嵌 C#（System.Drawing）
   - 腳本含中文，存檔必須是 **UTF-8 with BOM**，否則 PowerShell 5.1 會讀成亂碼
 - 切圖：`powershell -ExecutionPolicy Bypass -File tools/slice-sprites.ps1 [-Preview 路徑] [-DebugCrops 路徑]`，參數在 `tools/slice-config.json`
+- 素材不要帶真實品牌的商標（repo 是公開的）：開車圖的車標用 `tools/patch-car-logo.ps1` 蓋成豬鼻子
+- 音效：`powershell -ExecutionPolicy Bypass -File tools/make-sounds.ps1 [-Force]` 合成暫用音效到 `assets/sounds/`（不加 -Force 不會覆蓋已有檔案，避免蓋掉真人錄音）；程式找不到某個 .wav 就安靜略過
