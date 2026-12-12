@@ -16,7 +16,11 @@ Windows 桌面寵物。角色是長髮、戴眼鏡、穿黑色帽 T 和軍綠工
 - 建置：`dotnet build src/DesktopPet/DesktopPet.csproj`，執行 `src/DesktopPet/bin/Debug/net8.0-windows/DesktopPet.exe`
   - `assets/sprites/**` 和 `config/settings.json` 會在建置時複製到輸出資料夾，改了素材要重新 build
   - 只能開一隻（Mutex），重新執行前要先從右鍵選單或系統匣「離開」
-- 發佈：`dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true`
+- 打包：`powershell -ExecutionPolicy Bypass -File tools/publish.ps1 -Version x.y.z` → `dist/DesktopPet-win-x64.zip`（self-contained 單一 exe，約 63 MB）
+- GitHub：公開 repo https://github.com/ssking1999/desktop-pet ，授權為保留所有權利（見 LICENSE）
+  - commit 作者用 noreply 信箱（已設在 repo 的 git config），不要用私人信箱
+  - 發新版：改版號 → 打包 → `gh release create vX.Y.Z dist/DesktopPet-win-x64.zip --title ... --notes ...`
+  - 打包前要先關掉正在跑的桌寵，否則 dist/ 會被鎖住
 
 ## 專案結構
 ```
