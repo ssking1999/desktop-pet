@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Threading;
 using System.Windows;
@@ -36,7 +36,9 @@ public partial class App : Application
             var settings = PetSettings.Load(settingsPath);
             var animations = AnimationLibrary.Load(spritesDir);
             var window = new MainWindow(settings, animations);
-            _tray = new TrayService(window, Path.Combine(spritesDir, "idle", "000.png"), settingsPath, Shutdown);
+            var foodBox = new FoodBoxWindow(Path.Combine(spritesDir, "food"), () => window.Settings,
+                () => (window.PetFootPx, window.PetSizePx), window.TryFeedAt);
+            _tray = new TrayService(window, foodBox, Path.Combine(spritesDir, "idle", "000.png"), settingsPath, Shutdown);
             if (Directory.Exists(Path.GetDirectoryName(settingsPath)))
                 _settingsWatcher = new SettingsWatcher(settingsPath, window.ApplySettings);
             // 開發測試用：DesktopPet.exe --state drive，第一次落地後直接切到指定狀態
@@ -44,6 +46,9 @@ public partial class App : Application
             if (i >= 0 && i + 1 < e.Args.Length && Enum.TryParse<PetState>(e.Args[i + 1], true, out var state))
                 window.StartState = state;
             window.Show();
+            // 開發測試用：DesktopPet.exe --foodbox，啟動時直接顯示食物工具箱
+            if (Array.IndexOf(e.Args, "--foodbox") >= 0)
+                Dispatcher.BeginInvoke(foodBox.ShowBox, DispatcherPriority.ContextIdle);
         }
         catch (Exception ex)
         {

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows;
 
 namespace DesktopPet.Core;
@@ -15,6 +15,8 @@ public enum PetState
     Hungry,
     Drive,
     Focus,
+    Vomit,
+    Yummy,
 }
 
 /// <summary>某個螢幕的工作區（實體像素）與縮放比例（1.0 = 100%）。</summary>

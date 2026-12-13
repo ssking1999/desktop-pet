@@ -48,5 +48,16 @@
     "breakText": "休息時間到了！起來動一動～",
     "longBreakText": "完成 {count} 個番茄了！好好休息 {minutes} 分鐘",
     "backToWorkText": "休息結束，回來專心囉！"
+  },
+  "foodBox": {
+    "boxSize": 96,
+    "foodSize": 52,
+    "reactionSeconds": 4,
+    "foods": [
+      { "image": "chicken",  "name": "烤雞", "text": "兩隻腳誰要吃啊，狗都不吃", "reaction": "vomit", "fillsHunger": false },
+      { "image": "ramen",    "name": "拉麵", "text": "再來一碗",               "reaction": "yummy", "fillsHunger": true },
+      { "image": "xiangyan", "name": "相演", "text": "每樣都先上一份",          "reaction": "yummy", "fillsHunger": true },
+      { "image": "cilantro", "name": "香菜", "text": "拿遠一點",               "reaction": "vomit", "fillsHunger": false }
+    ]
   }
 }

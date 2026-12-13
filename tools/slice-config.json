@@ -29,12 +29,22 @@
     { "name": "drive", "source": "assets/raw/開車睡覺-豬鼻車標.png", "crop": [0, 300, 2048, 1748], "fit": true,
       "options": { "HoleMinArea": 999999, "KeepLargestOnly": false }, "flip": false },
     { "name": "focus", "source": "assets/raw/專心工作.jpeg", "crop": [0, 0, 2048, 2048], "matchHeight": "idle",
+      "options": { "HoleMinArea": 8000 }, "flip": false },
+    { "name": "vomit", "source": "assets/raw/嘔吐.jpeg", "crop": [0, 0, 2048, 2048], "matchHeight": "idle",
+      "options": { "HoleMinArea": 8000 }, "flip": false },
+    { "name": "yummy", "source": "assets/raw/太美味了.jpeg", "crop": [0, 0, 2048, 2048], "matchHeight": "idle",
       "options": { "HoleMinArea": 8000 }, "flip": false }
   ],
-  "_fx說明": "特效圖：輸出到 assets/sprites/fx/<name>.png，只裁到不透明範圍。options 可以覆蓋上面的全域 options。",
+  "_fx說明": "特效圖：輸出到 assets/sprites/fx/<name>.png，只裁到不透明範圍。options 可以覆蓋上面的全域 options。道具圖可加 source（另一張原圖）、dir（輸出到 sprites/<dir>/）、maxSize（最長邊縮放到幾 px）。",
   "fx": [
     { "name": "zzz",     "crop": [1370, 1650, 300, 240], "options": { "HoleMinArea": 999999, "KeepLargestOnly": true } },
     { "name": "exclaim", "crop": [790, 1400, 120, 150],  "options": { "HoleMinArea": 999999, "KeepLargestOnly": false } },
-    { "name": "hmph",    "text": "GoGi~", "font": "Comic Sans MS", "height": 26, "color": "#2B2B2B" }
+    { "name": "hmph",    "text": "GoGi~", "font": "Comic Sans MS", "height": 26, "color": "#2B2B2B" },
+    { "name": "box_closed", "dir": "food", "source": "assets/raw/工具箱關.jpeg",   "crop": [0, 0, 2048, 2048], "maxSize": 256, "options": { "HoleMinArea": 999999 } },
+    { "name": "box_open",   "dir": "food", "source": "assets/raw/工具箱打開.jpeg", "crop": [0, 0, 2048, 2048], "maxSize": 256, "options": { "HoleMinArea": 999999 } },
+    { "name": "chicken",    "dir": "food", "source": "assets/raw/烤雞.jpeg",       "crop": [0, 0, 2048, 2048], "maxSize": 192, "options": { "HoleMinArea": 999999 } },
+    { "name": "ramen",      "dir": "food", "source": "assets/raw/拉麵.jpeg",       "crop": [0, 0, 2048, 2048], "maxSize": 192, "options": { "HoleMinArea": 999999 } },
+    { "name": "xiangyan",   "dir": "food", "source": "assets/raw/相演.jpeg",       "crop": [0, 0, 2048, 2048], "maxSize": 192, "options": { "HoleMinArea": 999999 } },
+    { "name": "cilantro",   "dir": "food", "source": "assets/raw/香菜.jpeg",       "crop": [0, 0, 2048, 2048], "maxSize": 192, "options": { "HoleMinArea": 999999 } }
   ]
 }

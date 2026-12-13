@@ -120,7 +120,7 @@ public partial class MainWindow : Window
         {
             _machine.Change(PetState.WakeUp);
         }
-        else if (_machine.Current is (PetState.Idle or PetState.Crawl or PetState.Click or PetState.WakeUp or PetState.Hungry or PetState.Drive or PetState.Focus) && _pet.OnGround)
+        else if (_machine.Current is (PetState.Idle or PetState.Crawl or PetState.Click or PetState.WakeUp or PetState.Hungry or PetState.Drive or PetState.Focus or PetState.Vomit or PetState.Yummy) && _pet.OnGround)
         {
             _pet.ForcedSleep = true;
             _machine.Change(PetState.Sleep);
@@ -266,13 +266,40 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>冒對話泡泡並「叮」一聲（和提醒共用泡泡）。</summary>
-    private void Say(string text, double seconds)
+    /// <summary>冒對話泡泡並播音效（預設「叮」，和提醒共用泡泡）。</summary>
+    private void Say(string text, double seconds, string? sound = "ding")
     {
         if (string.IsNullOrWhiteSpace(text)) return;
         _reminderText = text;
         _reminderLeft = seconds;
-        _sounds.Play("ding");
+        if (sound is not null) _sounds.Play(sound);
+    }
+
+    // ---------- 食物工具箱 ----------
+
+    /// <summary>給食物工具箱擺位置用：腳底（實體像素）和角色大小（實體像素）。</summary>
+    public Point PetFootPx => new(_pet.X, _pet.Y);
+    public double PetSizePx => _pet.Px(Size);
+    public PetSettings Settings => _settings;
+
+    /// <summary>
+    /// 食物放開的位置（實體像素）在角色身上就吃下去：說食物的台詞、進入嘔吐或愉悅狀態。
+    /// 沒放在角色身上、桌寵被隱藏、在空中或被抓著時回傳 false（食物回到工具箱）。
+    /// </summary>
+    public bool TryFeedAt(FoodItem food, Point dropPx)
+    {
+        if (!IsVisible) return false;
+
+        // 角色大約佔 sprite 下方 0.9 的高度；食物圖不小，左右上方多給一點寬容
+        double size = _pet.Px(Size), margin = size * 0.15;
+        bool hit = dropPx.X >= _pet.X - size * 0.5 - margin && dropPx.X <= _pet.X + size * 0.5 + margin &&
+                   dropPx.Y >= _pet.Y - size * 0.95 - margin && dropPx.Y <= _pet.Y + margin;
+        if (!hit) return false;
+
+        var reaction = food.ReactionState;
+        if (!_machine.Eat(reaction, food.FillsHunger)) return false;
+        Say(food.Text, _settings.FoodBox.ReactionSeconds + 1, reaction == PetState.Vomit ? "gogi" : "pop");
+        return true;
     }
 
     /// <summary>提醒到了就跳一下、冒對話泡泡。</summary>
@@ -371,6 +398,18 @@ public partial class MainWindow : Window
                 // 餓到發抖、身體縮起來
                 offsetX = Math.Sin(_time * 2 * Math.PI * 9) * Size * 0.006;
                 sy = 0.96 + 0.012 * Math.Sin(_time * 2 * Math.PI / 1.6);
+                break;
+            case PetState.Vomit:
+                // 一陣一陣作嘔：縮一下、橫向撐開，加上反胃的抖動
+                double heave = Math.Max(0, Math.Sin(t * 2 * Math.PI * 1.3));
+                sy = 1 - 0.06 * heave;
+                sx = 1 + 0.03 * heave;
+                offsetX = Math.Sin(_time * 2 * Math.PI * 11) * Size * 0.005 * heave;
+                break;
+            case PetState.Yummy:
+                // 開心地蹦蹦跳、左右搖
+                offsetY = -Math.Abs(Math.Sin(t * 2 * Math.PI * 1.6)) * Size * 0.035;
+                offsetX = Math.Sin(t * 2 * Math.PI * 0.8) * Size * 0.015;
                 break;
             case PetState.Focus:
                 // 慢慢呼吸，加上打字時身體輕輕上下點

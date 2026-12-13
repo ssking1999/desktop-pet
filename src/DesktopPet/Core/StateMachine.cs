@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using DesktopPet.Behaviors;
 
@@ -22,6 +22,8 @@ public sealed class StateMachine
         [PetState.Hungry] = new HungryBehavior(),
         [PetState.Drive] = new DriveBehavior(),
         [PetState.Focus] = new FocusBehavior(),
+        [PetState.Vomit] = new VomitBehavior(),
+        [PetState.Yummy] = new YummyBehavior(),
     };
     private bool _started;
 
@@ -82,6 +84,20 @@ public sealed class StateMachine
                 if (_pet.OnGround) Change(PetState.Click);
                 break;
         }
+    }
+
+    /// <summary>
+    /// 從食物工具箱餵食：依食物進入嘔吐或愉悅狀態（睡著、開車、專心工作中都會直接反應）。
+    /// 在空中或被抓著時不能吃，回傳 false。
+    /// </summary>
+    public bool Eat(PetState reaction, bool fillsHunger)
+    {
+        if (Current is PetState.Drag or PetState.Fall || !_pet.OnGround) return false;
+        if (fillsHunger) _pet.Feed();
+        _pet.ForcedSleep = false;
+        _pet.SuppressNightSleep();
+        Change(reaction);
+        return true;
     }
 
     /// <summary>放開拖曳：在空中就掉下來（保留甩動速度），已經在地上就回到待機。</summary>

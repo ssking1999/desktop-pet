@@ -149,11 +149,23 @@ if ($cfg.fx) {
         foreach ($prop in $cfg.options.PSObject.Properties) { $fo.($prop.Name) = $prop.Value }
         if ($f.options) { foreach ($prop in $f.options.PSObject.Properties) { $fo.($prop.Name) = $prop.Value } }
         $erase = [System.Drawing.Rectangle[]]@($f.erase | Where-Object { $_ } | ForEach-Object { New-Rect $_ })
-        $cut = [SpriteSlicer]::Cutout($src, (New-Rect $f.crop), $erase, $null, $fo)
+        # source：用另一張圖；dir：輸出到 sprites 底下的其他資料夾（預設 fx）
+        $fimg = $src
+        if ($f.source) {
+            $p = Resolve-ProjectPath $f.source
+            if (-not $extraSources.ContainsKey($p)) { $extraSources[$p] = New-Object System.Drawing.Bitmap $p }
+            $fimg = $extraSources[$p]
+        }
+        $fdirName = if ($f.dir) { $f.dir } else { 'fx' }
+        $fdir = Join-Path $outDir $fdirName
+        New-Item -ItemType Directory -Force $fdir | Out-Null
+        $cut = [SpriteSlicer]::Cutout($fimg, (New-Rect $f.crop), $erase, $null, $fo)
         $bounds = [SpriteSlicer]::OpaqueBounds($cut)
-        $fx = [SpriteSlicer]::Trim($cut, $bounds, $scale)
-        $fx.Save((Join-Path $fxDir "$($f.name).png"), [System.Drawing.Imaging.ImageFormat]::Png)
-        Write-Host ("  輸出 fx/{0}.png（{1}x{2}）" -f $f.name, $fx.Width, $fx.Height)
+        # maxSize：縮放到最長邊等於這個像素（道具圖用），否則和角色共用縮放比例
+        $fscale = if ($f.maxSize) { [double]$f.maxSize / [Math]::Max($bounds.Width, $bounds.Height) } else { $scale }
+        $fx = [SpriteSlicer]::Trim($cut, $bounds, $fscale)
+        $fx.Save((Join-Path $fdir "$($f.name).png"), [System.Drawing.Imaging.ImageFormat]::Png)
+        Write-Host ("  輸出 {0}/{1}.png（{2}x{3}）" -f $fdirName, $f.name, $fx.Width, $fx.Height)
         $fx.Dispose(); $cut.Dispose()
     }
 }

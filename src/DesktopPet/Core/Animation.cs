@@ -58,6 +58,8 @@ public sealed class AnimationLibrary
         ["hungry"] = (150, true),
         ["drive"] = (300, true),
         ["focus"] = (150, true),
+        ["vomit"] = (150, true),
+        ["yummy"] = (150, true),
     };
 
     // 缺圖時改用哪個狀態的圖
@@ -66,6 +68,8 @@ public sealed class AnimationLibrary
         ["hungry"] = "idle",
         ["drive"] = "sleep",
         ["focus"] = "idle",
+        ["vomit"] = "hungry",
+        ["yummy"] = "idle",
         ["fall"] = "drag",
         ["click"] = "idle",
         ["wakeup"] = "sleep",

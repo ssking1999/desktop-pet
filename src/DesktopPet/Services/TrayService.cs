@@ -11,12 +11,22 @@ public sealed class TrayService : IDisposable
     private readonly WinForms.NotifyIcon _notifyIcon;
     private readonly Drawing.Icon? _icon;
 
-    public TrayService(MainWindow window, string iconPngPath, string settingsPath, Action exit)
+    public TrayService(MainWindow window, FoodBoxWindow foodBox, string iconPngPath, string settingsPath, Action exit)
     {
         _icon = TryCreateIcon(iconPngPath);
 
+        // 隱藏桌寵時食物工具箱也一起收起來
+        void TogglePet()
+        {
+            if (window.IsVisible) foodBox.HideBox();
+            window.SetPetVisible(!window.IsVisible);
+        }
+
         var toggleVisible = new WinForms.ToolStripMenuItem("隱藏桌寵");
-        toggleVisible.Click += (_, _) => window.SetPetVisible(!window.IsVisible);
+        toggleVisible.Click += (_, _) => TogglePet();
+
+        var foodBoxItem = new WinForms.ToolStripMenuItem("食物工具箱");
+        foodBoxItem.Click += (_, _) => foodBox.ToggleBox();
 
         var feed = new WinForms.ToolStripMenuItem("餵食");
         feed.Click += (_, _) => window.Feed();
@@ -72,7 +82,7 @@ public sealed class TrayService : IDisposable
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.AddRange(new WinForms.ToolStripItem[]
         {
-            toggleVisible, feed, toggleSleep, drive, pomodoro, new WinForms.ToolStripSeparator(),
+            toggleVisible, feed, foodBoxItem, toggleSleep, drive, pomodoro, new WinForms.ToolStripSeparator(),
             sound, startup, openSettings, new WinForms.ToolStripSeparator(),
             quit,
         });
@@ -87,6 +97,8 @@ public sealed class TrayService : IDisposable
             pomodoro.Enabled = window.IsVisible || window.IsPomodoroOn;
             feed.Text = window.IsHungry ? "餵食（肚子餓了！）" : "餵食";
             feed.Enabled = window.IsVisible;
+            foodBoxItem.Checked = foodBox.IsVisible;
+            foodBoxItem.Enabled = window.IsVisible;
             startup.Checked = StartupService.IsEnabled;
             sound.Checked = window.SoundEnabled;
         };
@@ -98,7 +110,7 @@ public sealed class TrayService : IDisposable
             ContextMenuStrip = menu,
             Visible = true,
         };
-        _notifyIcon.DoubleClick += (_, _) => window.SetPetVisible(!window.IsVisible);
+        _notifyIcon.DoubleClick += (_, _) => TogglePet();
     }
 
     public void Dispose()

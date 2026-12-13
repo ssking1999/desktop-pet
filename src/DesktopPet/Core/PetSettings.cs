@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -15,6 +16,7 @@ public sealed class PetSettings
     public SoundSettings Sound { get; set; } = new();
     public ReminderSettings Reminders { get; set; } = new();
     public PomodoroSettings Pomodoro { get; set; } = new();
+    public FoodBoxSettings FoodBox { get; set; } = new();
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -84,6 +86,14 @@ public sealed class PetSettings
         Pomodoro.BreakText ??= "";
         Pomodoro.LongBreakText ??= "";
         Pomodoro.BackToWorkText ??= "";
+        FoodBox ??= new();
+        FoodBox.BoxSize = Math.Clamp(FoodBox.BoxSize, 32, 400);
+        FoodBox.FoodSize = Math.Clamp(FoodBox.FoodSize, 16, 300);
+        FoodBox.ReactionSeconds = Math.Clamp(FoodBox.ReactionSeconds, 1, 60);
+        FoodBox.Foods ??= new();
+        FoodBox.Foods.RemoveAll(f => f is null || string.IsNullOrWhiteSpace(f.Image));
+        if (FoodBox.Foods.Count == 0) FoodBox.Foods = FoodBoxSettings.DefaultFoods();
+        foreach (var f in FoodBox.Foods) f.Text ??= "";
         Display.Size = Math.Clamp(Display.Size, 32, 512);
         Behavior.IdleMinSeconds = Math.Max(0, Behavior.IdleMinSeconds);
         Behavior.IdleMaxSeconds = Math.Max(Behavior.IdleMinSeconds, Behavior.IdleMaxSeconds);
@@ -184,6 +194,38 @@ public sealed class PomodoroSettings
     public string BreakText { get; set; } = "休息時間到了！起來動一動～";
     public string LongBreakText { get; set; } = "完成 {count} 個番茄了！好好休息 {minutes} 分鐘";
     public string BackToWorkText { get; set; } = "休息結束，回來專心囉！";
+}
+
+/// <summary>
+/// 食物工具箱（系統匣「食物工具箱」顯示／隱藏），見 FoodBoxWindow.cs。
+/// 圖片在 assets/sprites/food/：box_closed、box_open，以及每種食物的 image 名稱。
+/// </summary>
+public sealed class FoodBoxSettings
+{
+    public double BoxSize { get; set; } = 96;          // 工具箱寬度（DIP）
+    public double FoodSize { get; set; } = 52;         // 食物圖最長邊（DIP）
+    public double ReactionSeconds { get; set; } = 4;   // 吃完的反應（嘔吐／愉悅）持續幾秒
+    public List<FoodItem> Foods { get; set; } = DefaultFoods();
+
+    public static List<FoodItem> DefaultFoods() => new()
+    {
+        new() { Image = "chicken",  Name = "烤雞", Text = "兩隻腳誰要吃啊，狗都不吃", Reaction = "vomit", FillsHunger = false },
+        new() { Image = "ramen",    Name = "拉麵", Text = "再來一碗",               Reaction = "yummy", FillsHunger = true },
+        new() { Image = "xiangyan", Name = "相演", Text = "每樣都先上一份",          Reaction = "yummy", FillsHunger = true },
+        new() { Image = "cilantro", Name = "香菜", Text = "拿遠一點",               Reaction = "vomit", FillsHunger = false },
+    };
+}
+
+public sealed class FoodItem
+{
+    public string Image { get; set; } = "";       // assets/sprites/food/<image>.png
+    public string Name { get; set; } = "";        // 滑鼠停在食物上顯示的名稱
+    public string Text { get; set; } = "";        // 吃下去說的話
+    public string Reaction { get; set; } = "yummy"; // vomit = 嘔吐、其他 = 太美味了
+    public bool FillsHunger { get; set; } = true;   // 吃了會不會飽（不好吃的吐掉了，還是會餓）
+
+    public PetState ReactionState =>
+        string.Equals(Reaction, "vomit", StringComparison.OrdinalIgnoreCase) ? PetState.Vomit : PetState.Yummy;
 }
 
 /// <summary>音效，檔案在 assets/sounds/，見 Services/SoundService.cs。</summary>

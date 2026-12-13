@@ -16,7 +16,8 @@ Windows 桌面寵物。角色是長髮、戴眼鏡、穿黑色帽 T 和軍綠工
 - 建置：`dotnet build src/DesktopPet/DesktopPet.csproj`，執行 `src/DesktopPet/bin/Debug/net8.0-windows/DesktopPet.exe`
   - `assets/sprites/**` 和 `config/settings.json` 會在建置時複製到輸出資料夾，改了素材要重新 build
   - 只能開一隻（Mutex），重新執行前要先從右鍵選單或系統匣「離開」
-  - 測試某個狀態：`DesktopPet.exe --state drive`（第一次落地後直接切過去，狀態名稱同 `PetState`，不分大小寫）
+  - 測試某個狀態：`DesktopPet.exe --state drive`（第一次落地後直接切過去，狀態名稱同 `PetState`，不分大小寫；`--state focus` 會開始番茄鐘）
+  - 測試食物工具箱：`DesktopPet.exe --foodbox`（啟動時直接顯示工具箱，不用從系統匣叫出來）
 - 打包：`powershell -ExecutionPolicy Bypass -File tools/publish.ps1 -Version x.y.z` → `dist/DesktopPet-win-x64.zip`（self-contained 單一 exe，約 63 MB）
 - GitHub：公開 repo https://github.com/ssking1999/desktop-pet ，授權為保留所有權利（見 LICENSE）
   - commit 作者用 noreply 信箱（已設在 repo 的 git config），不要用私人信箱
