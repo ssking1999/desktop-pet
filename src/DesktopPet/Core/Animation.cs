@@ -60,6 +60,7 @@ public sealed class AnimationLibrary
         ["focus"] = (150, true),
         ["vomit"] = (150, true),
         ["yummy"] = (150, true),
+        ["jump"] = (100, true),
     };
 
     // 缺圖時改用哪個狀態的圖
@@ -70,6 +71,7 @@ public sealed class AnimationLibrary
         ["focus"] = "idle",
         ["vomit"] = "hungry",
         ["yummy"] = "idle",
+        ["jump"] = "fall",
         ["fall"] = "drag",
         ["click"] = "idle",
         ["wakeup"] = "sleep",

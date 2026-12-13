@@ -60,7 +60,8 @@ public partial class MainWindow : Window
         _settings = settings;
         _animations = animations;
 
-        _pet = new Pet(settings, new Animator(animations), ScreenService.MonitorAt, ScreenService.CursorPx, UserIdle.Seconds);
+        _pet = new Pet(settings, new Animator(animations), ScreenService.MonitorAt, ScreenService.CursorPx, UserIdle.Seconds,
+            new WindowService());
         _machine = new StateMachine(_pet);
         _machine.StateChanged += OnStateChanged;
         _sounds.Apply(settings.Sound);
@@ -159,6 +160,9 @@ public partial class MainWindow : Window
     }
 
     public bool SoundEnabled => _settings.Sound.Enabled;
+
+    /// <summary>會不會跳到作用中視窗的標題列上（系統匣可以開關）。</summary>
+    public bool PerchOnWindows => _settings.Behavior.PerchOnWindows;
 
     /// <summary>設定檔存檔後即時套用。</summary>
     public void ApplySettings(PetSettings settings)
@@ -388,6 +392,12 @@ public partial class MainWindow : Window
                 break;
             case PetState.Drag:
                 angle = 5 * Math.Sin(_time * 2 * Math.PI * 2.5);
+                break;
+            case PetState.Jump:
+                // 往上衝時拉長、往下落時稍微壓扁
+                double stretch = Math.Clamp(-_pet.Vy / _pet.Px(1500), -1, 1);
+                sy = 1 + 0.12 * stretch;
+                sx = 1 - 0.06 * stretch;
                 break;
             case PetState.WakeUp:
                 // 從趴著慢慢撐起來，最後稍微伸展超過一點再回來

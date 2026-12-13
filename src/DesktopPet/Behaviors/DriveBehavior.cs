@@ -1,4 +1,4 @@
-using DesktopPet.Core;
+﻿using DesktopPet.Core;
 
 namespace DesktopPet.Behaviors;
 
@@ -33,11 +33,12 @@ public sealed class DriveBehavior : BehaviorBase
 
         pet.X += _direction * pet.Px(pet.Settings.Behavior.DriveSpeedPxPerSec) * dt;
 
-        // 車子比角色寬，用自己的半寬判斷邊緣
-        var wa = pet.WorkArea;
+        // 車子比角色寬，用自己的半寬判斷邊緣（站在視窗上時是視窗寬度；比車子窄就停在中間）
         double half = pet.Px(pet.Settings.Display.Size * HalfWidthRatio);
-        if (pet.X < wa.Left + half) { pet.X = wa.Left + half; _direction = 1; }
-        else if (pet.X > wa.Right - half) { pet.X = wa.Right - half; _direction = -1; }
+        double min = pet.SurfaceLeft + half, max = pet.SurfaceRight - half;
+        if (min > max) pet.X = (pet.SurfaceLeft + pet.SurfaceRight) / 2;
+        else if (pet.X < min) { pet.X = min; _direction = 1; }
+        else if (pet.X > max) { pet.X = max; _direction = -1; }
         pet.FacingRight = _direction > 0;
         return null;
     }

@@ -24,6 +24,7 @@ public sealed class StateMachine
         [PetState.Focus] = new FocusBehavior(),
         [PetState.Vomit] = new VomitBehavior(),
         [PetState.Yummy] = new YummyBehavior(),
+        [PetState.Jump] = new JumpBehavior(),
     };
     private bool _started;
 
@@ -55,6 +56,7 @@ public sealed class StateMachine
     public void Update(double dt)
     {
         TimeInState += dt;
+        _pet.FollowPerch(); // 站在視窗上：視窗移動就跟著走，視窗不見了就離開（接著會掉下去）
 
         // 醒著的時間累積到設定的間隔就會餓（睡覺不算）
         if (Current != PetState.Sleep && !_pet.IsHungry)

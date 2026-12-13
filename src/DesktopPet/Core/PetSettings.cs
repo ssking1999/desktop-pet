@@ -103,6 +103,8 @@ public sealed class PetSettings
         Behavior.HungerText ??= "";
         Behavior.DriveText ??= "";
         Behavior.DriveSpeedPxPerSec = Math.Clamp(Behavior.DriveSpeedPxPerSec, 0, 1000);
+        Behavior.PerchChance = Math.Clamp(Behavior.PerchChance, 0, 1);
+        Behavior.PerchLeaveChance = Math.Clamp(Behavior.PerchLeaveChance, 0, 1);
         Physics.GravityPxPerSec2 = Math.Clamp(Physics.GravityPxPerSec2, 100, 20000);
         Physics.MaxFallSpeedPxPerSec = Math.Clamp(Physics.MaxFallSpeedPxPerSec, 100, 10000);
         Animation.Fps = Math.Clamp(Animation.Fps, 10, 60);
@@ -130,6 +132,9 @@ public sealed class BehaviorSettings
     public string HungerText { get; set; } = "我想吃相演";
     public double DriveSpeedPxPerSec { get; set; } = 60;
     public string DriveText { get; set; } = "我開內線怎麼你了";
+    public bool PerchOnWindows { get; set; } = true;   // 會不會跳到作用中視窗的標題列上
+    public double PerchChance { get; set; } = 0.5;     // 待機結束時跳上作用中視窗的機率
+    public double PerchLeaveChance { get; set; } = 0.15; // 站在視窗上時，待機結束自己跳下去的機率
 
     /// <summary>現在是否在深夜時段（可跨午夜，例如 23:30～07:00）。起訖相同表示停用。</summary>
     public bool IsNight(DateTime now)

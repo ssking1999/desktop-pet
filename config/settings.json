@@ -15,7 +15,10 @@
     "hungerIntervalMinutes": 10,
     "hungerText": "我想吃相演",
     "driveSpeedPxPerSec": 60,
-    "driveText": "我開內線怎麼你了"
+    "driveText": "我開內線怎麼你了",
+    "perchOnWindows": true,
+    "perchChance": 0.5,
+    "perchLeaveChance": 0.15
   },
   "physics": {
     "gravityPxPerSec2": 2400,

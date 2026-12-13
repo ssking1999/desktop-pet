@@ -17,6 +17,7 @@ public enum PetState
     Focus,
     Vomit,
     Yummy,
+    Jump,
 }
 
 /// <summary>某個螢幕的工作區（實體像素）與縮放比例（1.0 = 100%）。</summary>
@@ -36,14 +37,18 @@ public sealed class Pet
     private readonly Func<double> _userIdleSeconds;
 
     public Pet(PetSettings settings, Animator animator, Func<double, double, MonitorInfo> monitorAt,
-        Func<Point> cursor, Func<double> userIdleSeconds)
+        Func<Point> cursor, Func<double> userIdleSeconds, IWindowSurfaces surfaces)
     {
         Settings = settings;
         Animator = animator;
         _monitorAt = monitorAt;
         _cursor = cursor;
         _userIdleSeconds = userIdleSeconds;
+        Surfaces = surfaces;
     }
+
+    /// <summary>查詢作用中視窗、視窗上緣位置（站在視窗上用）。</summary>
+    public IWindowSurfaces Surfaces { get; }
 
     /// <summary>設定檔重新載入時會被替換。</summary>
     public PetSettings Settings { get; set; }
@@ -88,8 +93,56 @@ public sealed class Pet
     /// <summary>腳底所在的螢幕。</summary>
     public MonitorInfo Monitor => _monitorAt(X, Y - 1);
     public Rect WorkArea => Monitor.WorkArea;
-    public double Ground => WorkArea.Bottom;
+
+    // ---------- 站在視窗上（規則見 docs/狀態機.md） ----------
+
+    private WindowSurface _perch;
+
+    /// <summary>正站在上面的視窗；IntPtr.Zero 表示站在螢幕底部（工作列上）。</summary>
+    public IntPtr PerchWindow { get; private set; }
+    public bool IsPerched => PerchWindow != IntPtr.Zero;
+
+    /// <summary>Jump 狀態要跳上去的視窗。</summary>
+    public IntPtr JumpTarget { get; set; }
+
+    /// <summary>自己從視窗跳下去時，這次掉落不要又落回同一個視窗。</summary>
+    public IntPtr FallIgnoreWindow { get; set; }
+
+    public void PerchOn(IntPtr hwnd, WindowSurface surface)
+    {
+        PerchWindow = hwnd;
+        _perch = surface;
+    }
+
+    public void LeavePerch() => PerchWindow = IntPtr.Zero;
+
+    /// <summary>
+    /// 每幀呼叫：視窗移動多少，角色就跟著移動多少。視窗關掉、縮小或不能站了就離開視窗，
+    /// 之後各狀態的 CheckGround 會發現腳底懸空而掉下去。
+    /// </summary>
+    public void FollowPerch()
+    {
+        if (!IsPerched) return;
+        if (!Settings.Behavior.PerchOnWindows || Surfaces.SurfaceOf(PerchWindow, SizePx) is not { } surface)
+        {
+            LeavePerch();
+            return;
+        }
+        X += surface.Bounds.Left - _perch.Bounds.Left;
+        Y += surface.Bounds.Top - _perch.Bounds.Top;
+        _perch = surface;
+    }
+
+    /// <summary>地面：站在視窗上時是視窗上緣，否則是螢幕工作區底部。</summary>
+    public double Ground => IsPerched ? _perch.Top : WorkArea.Bottom;
     public bool OnGround => Math.Abs(Y - Ground) < 1;
+
+    /// <summary>可以走動的左右界：站在視窗上時是視窗寬度，否則是螢幕工作區。</summary>
+    public double SurfaceLeft => IsPerched ? _perch.Left : WorkArea.Left;
+    public double SurfaceRight => IsPerched ? _perch.Right : WorkArea.Right;
+
+    /// <summary>角色大小（實體像素）。</summary>
+    public double SizePx => Px(Settings.Display.Size);
 
     /// <summary>把設定檔的 DIP 數值換算成目前螢幕的實體像素。</summary>
     public double Px(double dip) => dip * Monitor.Scale;
@@ -103,9 +156,8 @@ public sealed class Pet
     /// <summary>把 X 限制在工作區內。回傳 -1 碰到左邊、1 碰到右邊、0 沒碰到。</summary>
     public int ClampX()
     {
-        var wa = WorkArea;
         double half = HalfWidth;
-        double min = wa.Left + half, max = wa.Right - half;
+        double min = SurfaceLeft + half, max = Math.Max(min, SurfaceRight - half);
         if (X < min) { X = min; return -1; }
         if (X > max) { X = max; return 1; }
         return 0;

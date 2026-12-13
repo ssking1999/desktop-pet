@@ -1,4 +1,4 @@
-using DesktopPet.Core;
+﻿using DesktopPet.Core;
 
 namespace DesktopPet.Behaviors;
 
@@ -10,6 +10,7 @@ public sealed class DragBehavior : BehaviorBase
     public override void Enter(Pet pet)
     {
         pet.Vx = pet.Vy = 0;
+        pet.LeavePerch();
         pet.ForcedSleep = false;
         pet.SuppressNightSleep();
     }

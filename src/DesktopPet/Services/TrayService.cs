@@ -40,6 +40,20 @@ public sealed class TrayService : IDisposable
         var pomodoro = new WinForms.ToolStripMenuItem("開始番茄鐘");
         pomodoro.Click += (_, _) => window.TogglePomodoro();
 
+        var perch = new WinForms.ToolStripMenuItem("站在視窗上");
+        perch.Click += (_, _) =>
+        {
+            try
+            {
+                SettingsWriter.Set(settingsPath, "behavior", "perchOnWindows", !window.PerchOnWindows);
+            }
+            catch (Exception ex)
+            {
+                WinForms.MessageBox.Show($"無法寫入設定檔：{ex.Message}", "桌寵",
+                    WinForms.MessageBoxButtons.OK, WinForms.MessageBoxIcon.Warning);
+            }
+        };
+
         var startup = new WinForms.ToolStripMenuItem("開機時自動啟動");
         startup.Click += (_, _) =>
         {
@@ -83,7 +97,7 @@ public sealed class TrayService : IDisposable
         menu.Items.AddRange(new WinForms.ToolStripItem[]
         {
             toggleVisible, feed, foodBoxItem, toggleSleep, drive, pomodoro, new WinForms.ToolStripSeparator(),
-            sound, startup, openSettings, new WinForms.ToolStripSeparator(),
+            perch, sound, startup, openSettings, new WinForms.ToolStripSeparator(),
             quit,
         });
         menu.Opening += (_, _) =>
@@ -101,6 +115,7 @@ public sealed class TrayService : IDisposable
             foodBoxItem.Enabled = window.IsVisible;
             startup.Checked = StartupService.IsEnabled;
             sound.Checked = window.SoundEnabled;
+            perch.Checked = window.PerchOnWindows;
         };
 
         _notifyIcon = new WinForms.NotifyIcon

@@ -1,9 +1,9 @@
-using System;
+﻿using System;
 using DesktopPet.Core;
 
 namespace DesktopPet.Behaviors;
 
-/// <summary>沿著工作區底部爬一段隨機距離，碰到螢幕邊緣就掉頭。</summary>
+/// <summary>沿著地面（工作區底部或站著的視窗上緣）爬一段隨機距離，碰到邊緣就掉頭。</summary>
 public sealed class CrawlBehavior : BehaviorBase
 {
     private int _direction;
@@ -17,9 +17,8 @@ public sealed class CrawlBehavior : BehaviorBase
         _direction = pet.Random.Next(2) == 0 ? -1 : 1;
 
         // 靠近邊緣時往空曠的那邊爬
-        var wa = pet.WorkArea;
-        if (pet.X - wa.Left < pet.HalfWidth * 2) _direction = 1;
-        else if (wa.Right - pet.X < pet.HalfWidth * 2) _direction = -1;
+        if (pet.X - pet.SurfaceLeft < pet.HalfWidth * 2) _direction = 1;
+        else if (pet.SurfaceRight - pet.X < pet.HalfWidth * 2) _direction = -1;
 
         pet.FacingRight = _direction > 0;
         _distance = pet.Px(80 + pet.Random.NextDouble() * 320);
