@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using Drawing = System.Drawing;
 using WinForms = System.Windows.Forms;
@@ -26,6 +26,9 @@ public sealed class TrayService : IDisposable
 
         var drive = new WinForms.ToolStripMenuItem("開車");
         drive.Click += (_, _) => window.ToggleDrive();
+
+        var pomodoro = new WinForms.ToolStripMenuItem("開始番茄鐘");
+        pomodoro.Click += (_, _) => window.TogglePomodoro();
 
         var startup = new WinForms.ToolStripMenuItem("開機時自動啟動");
         startup.Click += (_, _) =>
@@ -69,7 +72,7 @@ public sealed class TrayService : IDisposable
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.AddRange(new WinForms.ToolStripItem[]
         {
-            toggleVisible, feed, toggleSleep, drive, new WinForms.ToolStripSeparator(),
+            toggleVisible, feed, toggleSleep, drive, pomodoro, new WinForms.ToolStripSeparator(),
             sound, startup, openSettings, new WinForms.ToolStripSeparator(),
             quit,
         });
@@ -80,6 +83,8 @@ public sealed class TrayService : IDisposable
             toggleSleep.Enabled = window.IsVisible;
             drive.Text = window.IsDriving ? "停車" : "開車";
             drive.Enabled = window.IsVisible;
+            pomodoro.Text = window.IsPomodoroOn ? $"停止番茄鐘（{window.PomodoroStatus}）" : "開始番茄鐘";
+            pomodoro.Enabled = window.IsVisible || window.IsPomodoroOn;
             feed.Text = window.IsHungry ? "餵食（肚子餓了！）" : "餵食";
             feed.Enabled = window.IsVisible;
             startup.Checked = StartupService.IsEnabled;

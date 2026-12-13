@@ -14,6 +14,7 @@ public sealed class PetSettings
     public AnimationSettings Animation { get; set; } = new();
     public SoundSettings Sound { get; set; } = new();
     public ReminderSettings Reminders { get; set; } = new();
+    public PomodoroSettings Pomodoro { get; set; } = new();
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -73,6 +74,16 @@ public sealed class PetSettings
         Reminders.Water.Text ??= "";
         Reminders.Stand.Text ??= "";
         Reminders.Hourly.Text ??= "";
+        Pomodoro ??= new();
+        Pomodoro.WorkMinutes = Math.Clamp(Pomodoro.WorkMinutes, 0.1, 600);
+        Pomodoro.BreakMinutes = Math.Clamp(Pomodoro.BreakMinutes, 0.1, 600);
+        Pomodoro.LongBreakMinutes = Math.Clamp(Pomodoro.LongBreakMinutes, 0.1, 600);
+        Pomodoro.LongBreakEvery = Math.Max(0, Pomodoro.LongBreakEvery);
+        Pomodoro.AlertSeconds = Math.Clamp(Pomodoro.AlertSeconds, 2, 600);
+        Pomodoro.StartText ??= "";
+        Pomodoro.BreakText ??= "";
+        Pomodoro.LongBreakText ??= "";
+        Pomodoro.BackToWorkText ??= "";
         Display.Size = Math.Clamp(Display.Size, 32, 512);
         Behavior.IdleMinSeconds = Math.Max(0, Behavior.IdleMinSeconds);
         Behavior.IdleMaxSeconds = Math.Max(Behavior.IdleMinSeconds, Behavior.IdleMaxSeconds);
@@ -156,6 +167,23 @@ public sealed class HourlyReminder
 {
     public bool Enabled { get; set; } = true;
     public string Text { get; set; } = "{time} 了！";
+}
+
+/// <summary>
+/// 番茄鐘，見 Core/PomodoroService.cs。從右鍵選單或系統匣開始／停止。
+/// 文字可用 {minutes}（這一段幾分鐘）、{count}（已完成幾個番茄）。
+/// </summary>
+public sealed class PomodoroSettings
+{
+    public double WorkMinutes { get; set; } = 25;
+    public double BreakMinutes { get; set; } = 5;
+    public double LongBreakMinutes { get; set; } = 15;
+    public int LongBreakEvery { get; set; } = 4;      // 每幾個番茄長休息一次，0 = 不長休息
+    public double AlertSeconds { get; set; } = 20;    // 提醒泡泡顯示幾秒（點桌寵可以提早關掉）
+    public string StartText { get; set; } = "開始專心！我陪你 {minutes} 分鐘";
+    public string BreakText { get; set; } = "休息時間到了！起來動一動～";
+    public string LongBreakText { get; set; } = "完成 {count} 個番茄了！好好休息 {minutes} 分鐘";
+    public string BackToWorkText { get; set; } = "休息結束，回來專心囉！";
 }
 
 /// <summary>音效，檔案在 assets/sounds/，見 Services/SoundService.cs。</summary>

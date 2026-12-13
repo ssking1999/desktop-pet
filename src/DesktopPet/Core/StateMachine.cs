@@ -21,6 +21,7 @@ public sealed class StateMachine
         [PetState.WakeUp] = new WakeUpBehavior(),
         [PetState.Hungry] = new HungryBehavior(),
         [PetState.Drive] = new DriveBehavior(),
+        [PetState.Focus] = new FocusBehavior(),
     };
     private bool _started;
 
@@ -77,6 +78,7 @@ public sealed class StateMachine
             case PetState.Idle:
             case PetState.Crawl:
             case PetState.Hungry:
+            case PetState.Focus:
                 if (_pet.OnGround) Change(PetState.Click);
                 break;
         }

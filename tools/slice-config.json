@@ -27,7 +27,9 @@
     { "name": "hungry", "source": "assets/raw/肚子餓圖片.jpeg", "crop": [0, 0, 2048, 2048], "matchHeight": "idle",
       "options": { "HoleMinArea": 8000 }, "flip": false },
     { "name": "drive", "source": "assets/raw/開車睡覺-豬鼻車標.png", "crop": [0, 300, 2048, 1748], "fit": true,
-      "options": { "HoleMinArea": 999999, "KeepLargestOnly": false }, "flip": false }
+      "options": { "HoleMinArea": 999999, "KeepLargestOnly": false }, "flip": false },
+    { "name": "focus", "source": "assets/raw/專心工作.jpeg", "crop": [0, 0, 2048, 2048], "matchHeight": "idle",
+      "options": { "HoleMinArea": 8000 }, "flip": false }
   ],
   "_fx說明": "特效圖：輸出到 assets/sprites/fx/<name>.png，只裁到不透明範圍。options 可以覆蓋上面的全域 options。",
   "fx": [

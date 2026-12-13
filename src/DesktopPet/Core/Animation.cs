@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -57,6 +57,7 @@ public sealed class AnimationLibrary
         ["wakeup"] = (120, false),
         ["hungry"] = (150, true),
         ["drive"] = (300, true),
+        ["focus"] = (150, true),
     };
 
     // 缺圖時改用哪個狀態的圖
@@ -64,6 +65,7 @@ public sealed class AnimationLibrary
     {
         ["hungry"] = "idle",
         ["drive"] = "sleep",
+        ["focus"] = "idle",
         ["fall"] = "drag",
         ["click"] = "idle",
         ["wakeup"] = "sleep",

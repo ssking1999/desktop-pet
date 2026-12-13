@@ -23,6 +23,7 @@ public sealed class HungryBehavior : BehaviorBase
     {
         if (CheckGround(pet) is { } fall) return fall;
         if (!pet.IsHungry) return PetState.Idle;
+        if (pet.Focusing) return PetState.Focus; // 番茄鐘工作中先忍著，休息時再喊
         if (pet.ShouldSleep(DateTime.Now)) return PetState.Sleep;
         return null;
     }

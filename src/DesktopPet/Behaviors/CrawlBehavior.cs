@@ -29,6 +29,7 @@ public sealed class CrawlBehavior : BehaviorBase
     public override PetState? Update(Pet pet, double dt, double timeInState)
     {
         if (CheckGround(pet) is { } fall) return fall;
+        if (pet.Focusing) return PetState.Focus;
         if (pet.ShouldSleep(DateTime.Now)) return PetState.Sleep;
         if (pet.IsHungry) return PetState.Hungry;
 

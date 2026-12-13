@@ -37,5 +37,16 @@
     "water": { "enabled": true, "intervalMinutes": 45, "text": "記得喝水喔～" },
     "stand": { "enabled": true, "intervalMinutes": 60, "text": "坐好久了，起來動一動吧！" },
     "hourly": { "enabled": true, "text": "{time} 了！" }
+  },
+  "pomodoro": {
+    "workMinutes": 25,
+    "breakMinutes": 5,
+    "longBreakMinutes": 15,
+    "longBreakEvery": 4,
+    "alertSeconds": 20,
+    "startText": "開始專心！我陪你 {minutes} 分鐘",
+    "breakText": "休息時間到了！起來動一動～",
+    "longBreakText": "完成 {count} 個番茄了！好好休息 {minutes} 分鐘",
+    "backToWorkText": "休息結束，回來專心囉！"
   }
 }

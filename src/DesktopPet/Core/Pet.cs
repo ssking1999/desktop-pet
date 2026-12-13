@@ -14,6 +14,7 @@ public enum PetState
     WakeUp,
     Hungry,
     Drive,
+    Focus,
 }
 
 /// <summary>某個螢幕的工作區（實體像素）與縮放比例（1.0 = 100%）。</summary>
@@ -72,6 +73,9 @@ public sealed class Pet
 
     /// <summary>上次吃飽後醒著的累計秒數（睡覺不算），超過設定的間隔就會餓。</summary>
     public double AwakeSecondsSinceFed { get; set; }
+
+    /// <summary>番茄鐘工作時段中：待機、爬行、喊餓時都會改成坐著陪你工作（Focus）。</summary>
+    public bool Focusing { get; set; }
 
     public void Feed()
     {

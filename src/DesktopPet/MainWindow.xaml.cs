@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private readonly Pet _pet;
     private readonly StateMachine _machine;
     private readonly ReminderService _reminders = new();
+    private readonly PomodoroService _pomodoro = new();
     private string _reminderText = "";
     private double _reminderLeft;  // 提醒泡泡還要顯示幾秒
     private readonly SoundService _sounds = new(Path.Combine(AppContext.BaseDirectory, "assets", "sounds"));
@@ -119,7 +120,7 @@ public partial class MainWindow : Window
         {
             _machine.Change(PetState.WakeUp);
         }
-        else if (_machine.Current is (PetState.Idle or PetState.Crawl or PetState.Click or PetState.WakeUp or PetState.Hungry or PetState.Drive) && _pet.OnGround)
+        else if (_machine.Current is (PetState.Idle or PetState.Crawl or PetState.Click or PetState.WakeUp or PetState.Hungry or PetState.Drive or PetState.Focus) && _pet.OnGround)
         {
             _pet.ForcedSleep = true;
             _machine.Change(PetState.Sleep);
@@ -180,6 +181,7 @@ public partial class MainWindow : Window
         _lastTick = now;
         _time += dt;
 
+        UpdatePomodoro();
         _machine.Update(dt);
         UpdateReminders(dt);
         UpdateSounds();
@@ -187,6 +189,90 @@ public partial class MainWindow : Window
         _pet.SquashRemaining = Math.Max(0, _pet.SquashRemaining - dt);
         Render();
         UpdateClickThrough();
+    }
+
+    // ---------- 番茄鐘 ----------
+
+    public bool IsPomodoroOn => _pomodoro.Phase != PomodoroPhase.Off;
+
+    /// <summary>給選單顯示：「工作中，剩 12:34」；沒開番茄鐘時是空字串。</summary>
+    public string PomodoroStatus
+    {
+        get
+        {
+            if (!IsPomodoroOn) return "";
+            var left = _pomodoro.Remaining(DateTime.Now);
+            string phase = _pomodoro.Phase == PomodoroPhase.Work ? "工作中" : "休息中";
+            return $"{phase}，剩 {(int)left.TotalMinutes}:{left.Seconds:00}";
+        }
+    }
+
+    /// <summary>開始／停止番茄鐘。開始時桌寵坐下來陪你工作（睡著或開車會先爬起來）。</summary>
+    public void TogglePomodoro()
+    {
+        if (IsPomodoroOn)
+        {
+            _pomodoro.Stop();
+            _pet.Focusing = false;
+            return;
+        }
+
+        var s = _settings.Pomodoro;
+        _pomodoro.Start(s, DateTime.Now);
+        _pet.Focusing = true;
+        Say(FormatPomodoro(s.StartText, s.WorkMinutes), s.AlertSeconds);
+        if (_machine.Current is PetState.Sleep or PetState.Drive)
+        {
+            _pet.ForcedSleep = false;
+            _machine.Change(PetState.WakeUp); // 爬起來後回到 Idle，再進入 Focus
+        }
+    }
+
+    /// <summary>番茄鐘換階段：休息時間到就跳出來提醒；休息結束就回來坐著陪你。</summary>
+    private void UpdatePomodoro()
+    {
+        var s = _settings.Pomodoro;
+        var changed = _pomodoro.Update(s, DateTime.Now);
+        _pet.Focusing = _pomodoro.Phase == PomodoroPhase.Work;
+        if (changed == PomodoroPhase.Break)
+        {
+            bool isLong = _pomodoro.IsLongBreak;
+            Say(FormatPomodoro(isLong ? s.LongBreakText : s.BreakText, isLong ? s.LongBreakMinutes : s.BreakMinutes), s.AlertSeconds);
+            JumpOut();
+        }
+        else if (changed == PomodoroPhase.Work)
+        {
+            Say(FormatPomodoro(s.BackToWorkText, s.WorkMinutes), s.AlertSeconds);
+        }
+    }
+
+    private string FormatPomodoro(string text, double minutes) =>
+        text.Replace("{minutes}", minutes.ToString("0.#")).Replace("{count}", _pomodoro.Completed.ToString());
+
+    /// <summary>跳起來引起注意（睡著的話會醒來）。</summary>
+    private void JumpOut()
+    {
+        switch (_machine.Current)
+        {
+            case PetState.Focus or PetState.Idle or PetState.Crawl or PetState.Hungry when _pet.OnGround:
+                _reminderHop = true;
+                _machine.Change(PetState.Click);
+                _reminderHop = false;
+                break;
+            case PetState.Sleep:
+                _pet.ForcedSleep = false;
+                _machine.Change(PetState.WakeUp);
+                break;
+        }
+    }
+
+    /// <summary>冒對話泡泡並「叮」一聲（和提醒共用泡泡）。</summary>
+    private void Say(string text, double seconds)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        _reminderText = text;
+        _reminderLeft = seconds;
+        _sounds.Play("ding");
     }
 
     /// <summary>提醒到了就跳一下、冒對話泡泡。</summary>
@@ -226,7 +312,8 @@ public partial class MainWindow : Window
         if (from == PetState.Fall && StartState is { } start)
         {
             StartState = null;
-            Dispatcher.BeginInvoke(() => _machine.Change(start)); // 不要在切換途中再切換
+            // 不要在切換途中再切換；Focus 要開番茄鐘才待得住
+            Dispatcher.BeginInvoke(() => { if (start == PetState.Focus) TogglePomodoro(); else _machine.Change(start); });
         }
 
         switch (to)
@@ -285,6 +372,11 @@ public partial class MainWindow : Window
                 offsetX = Math.Sin(_time * 2 * Math.PI * 9) * Size * 0.006;
                 sy = 0.96 + 0.012 * Math.Sin(_time * 2 * Math.PI / 1.6);
                 break;
+            case PetState.Focus:
+                // 慢慢呼吸，加上打字時身體輕輕上下點
+                sy = 1 + 0.012 * Math.Sin(_time * 2 * Math.PI / 3);
+                offsetY = -Math.Abs(Math.Sin(_time * 2 * Math.PI * 2.2)) * Size * 0.004;
+                break;
             case PetState.Drive:
                 // 車子圖比較小，放大顯示；路面顛簸上下晃
                 sx = sy = DriveBehavior.DisplayScale;
@@ -313,7 +405,7 @@ public partial class MainWindow : Window
 
         bool showShadow = _settings.Display.ShowShadow && state is not (PetState.Drag or PetState.Fall) && _pet.OnGround;
         Shadow.Visibility = showShadow ? Visibility.Visible : Visibility.Hidden;
-        Shadow.Width = Size * (state == PetState.Drive ? 1.2 : 0.5); // 車子的影子比較寬
+        Shadow.Width = Size * state switch { PetState.Drive => 1.2, PetState.Focus => 0.75, _ => 0.5 }; // 車子、筆電的影子比較寬
         Canvas.SetLeft(Shadow, AnchorX - Shadow.Width / 2);
 
         RenderEffect(state, t);
@@ -340,13 +432,59 @@ public partial class MainWindow : Window
 
         SpeechText.Text = text;
         SpeechText.FontSize = Math.Max(10, Size * 0.11);
-        SpeechText.MaxWidth = Size * 1.35;
+
+        // 桌寵靠近螢幕邊緣時視窗會有一部分在螢幕外，泡泡要放在「視窗和工作區重疊」的範圍內。
+        // 這一幀的視窗位置還沒更新（MoveWindow 在後面），直接用寵物位置推算
+        const double edgeMargin = 2, bubbleChrome = 20; // 泡泡左右 padding 8+8、邊框 2+2
+        var wa = _pet.WorkArea;
+        double windowLeftPx = _pet.X - AnchorX * _windowScale;
+        double visibleLeft = Math.Max(0, (wa.Left - windowLeftPx) / _windowScale) + edgeMargin;
+        double visibleRight = Math.Min(Width, (wa.Right - windowLeftPx) / _windowScale) - edgeMargin;
+        double visibleWidth = Math.Max(0, visibleRight - visibleLeft);
+        SpeechText.MaxWidth = BalancedSpeechWidth(text, Math.Floor(Math.Max(Size * 0.5, visibleWidth - bubbleChrome)));
+
         Speech.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
         var size = Speech.DesiredSize;
-        Canvas.SetLeft(Speech, Math.Clamp(AnchorX - size.Width / 2, 0, Math.Max(0, Width - size.Width)));
+        Canvas.SetLeft(Speech, Math.Clamp(AnchorX - size.Width / 2, visibleLeft, Math.Max(visibleLeft, visibleRight - size.Width)));
         double headTop = state == PetState.Drive ? 1.05 : 0.93; // 坐在車上頭比較高
         Canvas.SetTop(Speech, Math.Max(0, AnchorY - Size * headTop - size.Height));
         Speech.Visibility = Visibility.Visible;
+    }
+
+    private (string Text, double MaxWidth, double FontSize, double Result) _speechWidthCache;
+
+    /// <summary>
+    /// 文字會換行時，在不增加行數的前提下把寬度縮到最小，讓每行長度差不多，
+    /// 避免最後一行只剩一個字（例如「～」）。結果有快取，泡泡內容不變就不重算。
+    /// </summary>
+    private double BalancedSpeechWidth(string text, double maxWidth)
+    {
+        double fontSize = SpeechText.FontSize;
+        var c = _speechWidthCache;
+        if (c.Text == text && c.MaxWidth == maxWidth && c.FontSize == fontSize) return c.Result;
+
+        var infinite = new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity);
+        double Height(double width)
+        {
+            SpeechText.MaxWidth = width;
+            SpeechText.Measure(infinite);
+            return SpeechText.DesiredSize.Height;
+        }
+
+        double target = Height(maxWidth);
+        double oneLine = Height(double.PositiveInfinity);
+        double lo = maxWidth * 0.3, hi = maxWidth;
+        if (target > oneLine + 0.5) // 有換行才需要平衡
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                double mid = (lo + hi) / 2;
+                if (Height(mid) <= target + 0.5) hi = mid; else lo = mid;
+            }
+        }
+        double result = Math.Ceiling(hi) + 1;
+        _speechWidthCache = (text, maxWidth, fontSize, Math.Min(result, maxWidth));
+        return _speechWidthCache.Result;
     }
 
     /// <summary>
@@ -504,6 +642,7 @@ public partial class MainWindow : Window
                 break;
             case PetState.Idle:
             case PetState.Crawl:
+            case PetState.Focus:
                 _machine.Change(PetState.Click);
                 break;
         }
@@ -530,6 +669,8 @@ public partial class MainWindow : Window
                 sleepItem.Header = IsSleeping ? "叫醒" : "睡覺";
             else if (item is MenuItem { Tag: "drive" } driveItem)
                 driveItem.Header = IsDriving ? "停車" : "開車";
+            else if (item is MenuItem { Tag: "pomodoro" } pomodoroItem)
+                pomodoroItem.Header = IsPomodoroOn ? $"停止番茄鐘（{PomodoroStatus}）" : "開始番茄鐘";
         }
     }
 
@@ -538,6 +679,8 @@ public partial class MainWindow : Window
     private void SleepMenu_Click(object sender, RoutedEventArgs e) => ToggleSleep();
 
     private void DriveMenu_Click(object sender, RoutedEventArgs e) => ToggleDrive();
+
+    private void PomodoroMenu_Click(object sender, RoutedEventArgs e) => TogglePomodoro();
 
     private void ExitMenu_Click(object sender, RoutedEventArgs e) => Application.Current.Shutdown();
 }
